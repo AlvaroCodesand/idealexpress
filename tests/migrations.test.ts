@@ -135,6 +135,35 @@ describe("A. migración de esquema", () => {
     copy.close();
   });
 
+  it("A8: una base en la v1 pasa a la v2 sin perder datos y guarda una copia previa", async () => {
+    const tmp = makeTempDir();
+    cleanups.push(tmp.cleanup);
+    const file = path.join(tmp.dir, "ideal.db");
+
+    const v1 = openDatabase(file);
+    runMigrations(v1, [MIGRATIONS[0]]);
+    expect(v1.pragma("user_version", { simple: true })).toBe(1);
+    const { createShipment } = await import("@/lib/db/envios");
+    const { validInput } = await import("./helpers/fixtures");
+    createShipment(v1, validInput({ agentId: "AG-06" }));
+    expect(v1.prepare("SELECT name FROM sqlite_master WHERE name = 'caja_eventos'").get()).toBeUndefined();
+    v1.close();
+
+    const db = openAndMigrate(file);
+    cleanups.push(() => db.close());
+    expect(db.pragma("user_version", { simple: true })).toBe(LATEST);
+    expect(db.prepare("SELECT COUNT(*) AS c FROM envios").get()).toEqual({ c: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS c FROM cajas").get()).toEqual({ c: 1 });
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'caja_eventos'").get()).toBeDefined();
+
+    const backups = fs.readdirSync(tmp.dir).filter((f) => f.includes(".pre-v1-") && f.endsWith(".bak"));
+    expect(backups).toHaveLength(1);
+    const copy = new Database(path.join(tmp.dir, backups[0]), { readonly: true });
+    expect(copy.pragma("user_version", { simple: true })).toBe(1);
+    expect(copy.prepare("SELECT COUNT(*) AS c FROM envios").get()).toEqual({ c: 1 });
+    copy.close();
+  });
+
   it("A7: si otra conexión ya migró, la segunda no repite la migración", () => {
     const tmp = makeTempDir();
     cleanups.push(tmp.cleanup);

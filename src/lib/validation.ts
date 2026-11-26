@@ -2,9 +2,8 @@ import type { PackageDetails, Shipment } from "@/types";
 import { fromCents, toCents } from "./money";
 import { phoneKey } from "./phone";
 
-/** Envío ya validado y normalizado, listo para guardarse. */
-export interface ShipmentInput {
-  sucursalId: string;
+/** Datos del envío ya validados y normalizados (lo que manda el formulario). */
+export interface ShipmentFields {
   sender: Shipment["sender"];
   recipient: Shipment["recipient"];
   packageDetails: PackageDetails;
@@ -12,8 +11,17 @@ export interface ShipmentInput {
   termsAccepted: true;
 }
 
+/**
+ * Lo que se guarda: los datos del formulario más quién los captura. La sucursal y
+ * el agente salen de la sesión, nunca del cuerpo de la solicitud.
+ */
+export interface ShipmentInput extends ShipmentFields {
+  sucursalId: string;
+  agenteId?: string;
+}
+
 export type ValidationResult =
-  | { ok: true; value: ShipmentInput }
+  | { ok: true; value: ShipmentFields }
   | { ok: false; errors: string[] };
 
 const MAX_SHORT = 200;
@@ -71,8 +79,6 @@ export function validateShipmentInput(body: unknown): ValidationResult {
   if (!isObj(body.sender)) errors.push("Falta el remitente.");
   if (!isObj(body.recipient)) errors.push("Falta el destinatario.");
   if (!isObj(body.packageDetails)) errors.push("Faltan los datos del paquete.");
-
-  const sucursalId = text(errors, "la sucursal", body.agentId ?? body.sucursalId, { required: true });
 
   const sender: Shipment["sender"] = {
     fullName: text(errors, "el nombre del remitente", s.fullName, { required: true }),
@@ -153,6 +159,6 @@ export function validateShipmentInput(body: unknown): ValidationResult {
   if (errors.length > 0) return { ok: false, errors };
   return {
     ok: true,
-    value: { sucursalId, sender, recipient, packageDetails, boxCount, termsAccepted: true },
+    value: { sender, recipient, packageDetails, boxCount, termsAccepted: true },
   };
 }

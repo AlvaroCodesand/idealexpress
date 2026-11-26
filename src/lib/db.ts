@@ -5,7 +5,8 @@
  */
 import type { Agent, Client, Shipment } from "@/types";
 import type { ShipmentInput } from "./validation";
-import { verifyAgentCredentials as verifyCredentials } from "./db/agentes";
+import { authenticateAgent, verifyAgentCredentials as verifyCredentials, type AuthResult } from "./db/agentes";
+import { getCajaDetalle, type CajaDetalle } from "./db/cajas";
 import { getDb } from "./db/connection";
 import { createShipment, getShipment, listShipments } from "./db/envios";
 import { searchClients } from "./db/remitentes";
@@ -22,6 +23,10 @@ export function getAllAgentsFromDb(onlyActive = true): Agent[] {
 /** El "agentId" que manda el portal es el id de la sucursal (un login por sucursal). */
 export function verifyAgentCredentials(agentId: string, pin: string): Agent | null {
   return verifyCredentials(getDb(), agentId, pin);
+}
+
+export function authenticateAgentInDb(agentId: string, pin: string): AuthResult | null {
+  return authenticateAgent(getDb(), agentId, pin);
 }
 
 export function getAgentByIdFromDb(id: string): Agent | null {
@@ -46,4 +51,9 @@ export function getAllShipmentsFromDb(query?: string, agentId?: string): Shipmen
 
 export function getTarifasCajaFromDb(): TarifaCaja[] {
   return listTarifasCaja(getDb());
+}
+
+/** Detalle de una caja por el id de su QR. Con `registrarPor`, guarda el escaneo. */
+export function getCajaDetalleFromDb(cajaId: string, registrarPor?: string): CajaDetalle | null {
+  return getCajaDetalle(getDb(), cajaId, { registrarPor });
 }

@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Shipment, Agent } from "@/types";
 import { SEED_AGENTS } from "@/constants/seedData";
+import { apiFetch } from "@/lib/apiClient";
+import { csvRow } from "@/lib/csv";
 import {
   Search,
   Plus,
@@ -37,7 +39,7 @@ export default function ManifiestoEnviosPage() {
     setLoading(true);
     try {
       const url = `/api/envios?q=${encodeURIComponent(q)}&agentId=${encodeURIComponent(agent)}`;
-      const res = await fetch(url);
+      const res = await apiFetch(url);
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setShipments(json.data);
@@ -90,32 +92,32 @@ export default function ManifiestoEnviosPage() {
     ];
 
     const rows = shipments.map((s) => [
-      `"${s.packageDetails?.boxNumber || s.folio}"`,
-      `"${s.folio}"`,
-      `"${s.packageDetails?.date || new Date(s.createdAt).toLocaleDateString("es-MX")}"`,
-      `"${s.agentName}"`,
-      `"${s.sender.fullName}"`,
-      `"${s.sender.phone}"`,
-      `"${s.recipient.fullName}"`,
-      `"${s.recipient.phone}"`,
-      `"${s.recipient.phone2 || ""}"`,
-      `"${s.recipient.address}"`,
-      `"${s.recipient.colonia || ""}"`,
-      `"${s.recipient.city}"`,
-      `"${s.recipient.state}"`,
-      `"${s.recipient.zip}"`,
-      `"${s.recipient.deliveryType || "Domicilio"}"`,
+      s.packageDetails?.boxNumber || s.folio,
+      s.folio,
+      s.packageDetails?.date || new Date(s.createdAt).toLocaleDateString("es-MX"),
+      s.agentName,
+      s.sender.fullName,
+      s.sender.phone,
+      s.recipient.fullName,
+      s.recipient.phone,
+      s.recipient.phone2 || "",
+      s.recipient.address,
+      s.recipient.colonia || "",
+      s.recipient.city,
+      s.recipient.state,
+      s.recipient.zip,
+      s.recipient.deliveryType || "Domicilio",
       s.packageDetails.weightLbs,
-      `"${s.packageDetails.boxSize}"`,
-      `"${s.packageDetails.declaredContent.replace(/"/g, '""')}"`,
+      s.packageDetails.boxSize,
+      s.packageDetails.declaredContent,
       s.packageDetails.shippingCostUSD,
       s.packageDetails.boxPriceUSD || 0,
       s.packageDetails.insuranceCostUSD || 0,
       s.packageDetails.totalUSD,
-      `"${s.status}"`,
+      s.status,
     ]);
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+    const csvContent = "\uFEFF" + [csvRow(headers), ...rows.map((r) => csvRow(r))].join("\r\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

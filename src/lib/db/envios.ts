@@ -41,9 +41,12 @@ export function createShipment(db: Database.Database, input: ShipmentInput): Shi
       throw new ShipmentError("SUCURSAL_INVALIDA", "La sucursal no existe o no está activa.");
     }
 
-    const agente = db
-      .prepare("SELECT id FROM agentes WHERE sucursal_id = ? AND activo = 1 ORDER BY created_at, id LIMIT 1")
-      .get(sucursal.id) as { id: string } | undefined;
+    // El agente viene de la sesión; sin él (importaciones, pruebas) se usa el login de la sucursal.
+    const agente = input.agenteId
+      ? { id: input.agenteId }
+      : (db
+          .prepare("SELECT id FROM agentes WHERE sucursal_id = ? AND activo = 1 ORDER BY created_at, id LIMIT 1")
+          .get(sucursal.id) as { id: string } | undefined);
 
     const { ultimo_folio: folioNum } = db
       .prepare("UPDATE sucursales SET ultimo_folio = ultimo_folio + 1 WHERE id = ? RETURNING ultimo_folio")

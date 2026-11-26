@@ -14,7 +14,6 @@ describe("C. validación de la captura", () => {
     const r = validateShipmentInput(validBody());
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.value.sucursalId).toBe("AG-06");
       expect(r.value.boxCount).toBe(1);
       expect(r.value.packageDetails.totalUSD).toBe(159);
     }
@@ -31,7 +30,6 @@ describe("C. validación de la captura", () => {
       ["contenido", withBlock("packageDetails", { declaredContent: "" }), /contenido/],
       ["medidas", withBlock("packageDetails", { boxSize: "" }), /medidas/],
       ["total", withBlock("packageDetails", { totalUSD: "" }), /total/],
-      ["sucursal", { agentId: "" }, /sucursal/],
     ];
     for (const [label, over, pattern] of cases) {
       it(`rechaza si falta ${label}`, () => {

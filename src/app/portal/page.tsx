@@ -3,27 +3,30 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { SEED_AGENTS } from "@/constants/seedData";
+import { ACTIVE_AGENT_KEY, safeNextPath } from "@/lib/apiClient";
 import { Agent } from "@/types";
 import { Store, KeyRound, ArrowRight, ShieldCheck, Info } from "lucide-react";
 
 export default function PortalLoginPage() {
   const router = useRouter();
-  const [agents, setAgents] = useState<Agent[]>(SEED_AGENTS);
-  const [selectedAgentId, setSelectedAgentId] = useState<string>(SEED_AGENTS[0].id);
-  const [pin, setPin] = useState<string>("ideal2026");
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [selectedAgentId, setSelectedAgentId] = useState<string>("");
+  const [pin, setPin] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    fetch("/api/agentes")
+    const expired = new URLSearchParams(window.location.search).get("sesion") === "expirada";
+    // Todas las sucursales activas (también las que no salen en el directorio público).
+    fetch("/api/agentes?all=true")
       .then((res) => res.json())
       .then((json) => {
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {
           setAgents(json.data);
         }
+        if (expired) setError("Tu sesión terminó. Ingresa de nuevo.");
       })
-      .catch(() => {});
+      .catch(() => setError("No se pudo cargar la lista de sucursales."));
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -34,6 +37,7 @@ export default function PortalLoginPage() {
     try {
       const res = await fetch("/api/agentes", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ agentId: selectedAgentId, pin: pin.trim() }),
       });
@@ -44,8 +48,9 @@ export default function PortalLoginPage() {
         return;
       }
 
-      localStorage.setItem("ideal_active_agent", JSON.stringify(json.data));
-      router.push("/portal/captura");
+      localStorage.setItem(ACTIVE_AGENT_KEY, JSON.stringify(json.data));
+      const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+      router.push(next ?? "/portal/captura");
     } catch {
       setError("Error de conexión al validar credenciales.");
     } finally {
@@ -97,15 +102,16 @@ export default function PortalLoginPage() {
               value={selectedAgentId}
               onChange={(e) => {
                 setSelectedAgentId(e.target.value);
-                const ag = agents.find((a) => a.id === e.target.value);
-                if (ag) setPin(ag.pin);
                 setError("");
               }}
+              required
               className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:ring-2 focus:ring-[#1E3A5F] bg-white"
             >
+              <option value="">Selecciona tu sucursal</option>
               {agents.map((agent) => (
                 <option key={agent.id} value={agent.id}>
-                  {agent.storeName} ({agent.city})
+                  {agent.storeName}
+                  {agent.city ? ` (${agent.city})` : ""}
                 </option>
               ))}
             </select>
@@ -119,6 +125,7 @@ export default function PortalLoginPage() {
             <input
               type="password"
               required
+              autoComplete="current-password"
               value={pin}
               onChange={(e) => {
                 setPin(e.target.value);
@@ -139,14 +146,14 @@ export default function PortalLoginPage() {
           </button>
         </form>
 
-        {/* Accesos rápidos de prueba para la demo */}
+        {/* Selección rápida de sucursal */}
         <div className="pt-4 border-t border-stone-100 bg-stone-50 p-4 rounded-xl text-xs space-y-2">
           <div className="flex items-center gap-1.5 text-slate-800 font-bold">
             <Info size={14} className="text-orange-600" />
             <span>Selección rápida de tienda:</span>
           </div>
           <p className="text-[11px] text-slate-500">
-            Haz clic en tu sucursal e ingresa tu PIN de acceso:
+            Haz clic en tu sucursal e ingresa tu PIN de acceso.
           </p>
           <div className="space-y-1.5 pt-1 max-h-48 overflow-y-auto">
             {agents.map((agent) => (
@@ -161,7 +168,7 @@ export default function PortalLoginPage() {
                 }`}
               >
                 <span>{agent.storeName}</span>
-                <span className="text-slate-400 font-mono text-[10px]">{agent.city}</span>
+                <span className="text-slate-400 font-mono text-[10px]">{agent.city || agent.id}</span>
               </button>
             ))}
           </div>

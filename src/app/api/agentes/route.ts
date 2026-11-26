@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAllAgentsFromDb, verifyAgentCredentials } from "@/lib/db";
+import { attachSession, clientIp } from "@/lib/auth";
+import { authenticateAgentInDb, getAllAgentsFromDb } from "@/lib/db";
+import { getLoginLimiter } from "@/lib/rate-limit";
 
+// GET: directorio público de sucursales (nunca incluye PINs)
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
@@ -30,32 +33,60 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: Validación segura de credenciales de agente directamente en el servidor
+// POST: login. Valida el PIN en el servidor y abre la sesión con una cookie httpOnly.
 export async function POST(request: NextRequest) {
+  let body: unknown;
   try {
-    const body = await request.json();
-    const { agentId, pin } = body;
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "La solicitud no es un JSON válido." },
+      { status: 400 }
+    );
+  }
 
-    if (!agentId || !pin) {
+  const { agentId, pin } = (body ?? {}) as { agentId?: unknown; pin?: unknown };
+  if (typeof agentId !== "string" || typeof pin !== "string" || !agentId || !pin.trim()) {
+    return NextResponse.json(
+      { success: false, error: "Faltan credenciales requeridas" },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const limiter = getLoginLimiter();
+    const key = `${clientIp(request)}|${agentId}`;
+    const lock = limiter.check(key);
+    if (lock.blocked) {
+      const minutes = Math.ceil(lock.retryAfterSec / 60);
       return NextResponse.json(
-        { success: false, error: "Faltan credenciales requeridas" },
-        { status: 400 }
+        { success: false, error: `Demasiados intentos. Intenta de nuevo en ${minutes} min.` },
+        { status: 429, headers: { "Retry-After": String(lock.retryAfterSec) } }
       );
     }
 
-    const agent = verifyAgentCredentials(String(agentId), String(pin));
-    if (!agent) {
+    const auth = authenticateAgentInDb(agentId, pin);
+    if (!auth) {
+      limiter.fail(key);
       return NextResponse.json(
         { success: false, error: "Clave de acceso (PIN) incorrecta" },
         { status: 401 }
       );
     }
+    limiter.reset(key);
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       message: "Autenticación exitosa",
-      data: agent,
+      data: auth.agent,
     });
+    if (!attachSession(response, auth.agenteId)) {
+      return NextResponse.json(
+        { success: false, error: "No se pudo abrir la sesión" },
+        { status: 500 }
+      );
+    }
+    return response;
   } catch (err: unknown) {
     console.error("Error en POST /api/agentes", err);
     return NextResponse.json(

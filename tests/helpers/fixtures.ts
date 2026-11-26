@@ -42,7 +42,6 @@ type Obj = Record<string, unknown>;
 /** Cuerpo válido, tal como lo manda el formulario de captura. */
 export function validBody(over: Obj = {}): Obj {
   return {
-    agentId: "AG-06",
     sender: {
       fullName: "María Reyes",
       phone: "(414) 766-3746",
@@ -90,8 +89,13 @@ export function withBlock(block: "sender" | "recipient" | "packageDetails", fiel
   return { [block]: { ...(base[block] as Obj), ...fields } };
 }
 
+/**
+ * Envío listo para guardar. `agentId` (opcional) elige la sucursal, como lo haría
+ * la sesión en producción; por defecto AG-06.
+ */
 export function validInput(over: Obj = {}): ShipmentInput {
-  const r = validateShipmentInput(validBody(over));
+  const { agentId, ...body } = over;
+  const r = validateShipmentInput(validBody(body));
   if (!r.ok) throw new Error(`Cuerpo de prueba inválido: ${r.errors.join(" | ")}`);
-  return r.value;
+  return { ...r.value, sucursalId: typeof agentId === "string" ? agentId : "AG-06" };
 }

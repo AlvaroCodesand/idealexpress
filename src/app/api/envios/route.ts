@@ -5,10 +5,12 @@ import {
   getAllShipmentsFromDb,
   getShipmentFromDb,
 } from "@/lib/db";
+import { getSession, unauthorized } from "@/lib/auth";
 import { validateShipmentInput } from "@/lib/validation";
 
 // GET: Consultar un envío específico o buscar en el manifiesto general
 export async function GET(request: NextRequest) {
+  if (!getSession(request)) return unauthorized();
   try {
     const searchParams = request.nextUrl.searchParams;
     const id = searchParams.get("id");
@@ -47,6 +49,10 @@ export async function GET(request: NextRequest) {
 
 // POST: Registrar un envío. El folio y las cajas los asigna el sistema.
 export async function POST(request: NextRequest) {
+  // La sucursal y el agente salen de la sesión; lo que diga el cuerpo se ignora.
+  const session = getSession(request);
+  if (!session) return unauthorized();
+
   let body: unknown;
   try {
     body = await request.json();
@@ -66,7 +72,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const shipment = createShipmentInDb(parsed.value);
+    const shipment = createShipmentInDb({
+      ...parsed.value,
+      sucursalId: session.sucursalId,
+      agenteId: session.agenteId,
+    });
     return NextResponse.json({
       success: true,
       message: "Envío registrado con éxito en la base de datos",

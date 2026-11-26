@@ -4,8 +4,7 @@ import React, { useState, useEffect, useSyncExternalStore, Suspense } from "reac
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Agent, Client, Recipient } from "@/types";
-import { SEED_AGENTS } from "@/constants/seedData";
-import { encodeShipmentToQR } from "@/utils/qrPayload";
+import { ACTIVE_AGENT_KEY, apiFetch } from "@/lib/apiClient";
 import {
   Store,
   User,
@@ -26,13 +25,38 @@ function subscribeToStorage(callback: () => void) {
   return () => window.removeEventListener("storage", callback);
 }
 
+// Mientras no se sepa quién entró (la cookie lo confirma al cargar) no se muestra ninguna tienda.
+const NO_AGENT: Agent = {
+  id: "",
+  pin: "",
+  storeName: "",
+  contactName: "",
+  address: "",
+  city: "",
+  state: "",
+  zip: "",
+  phone: "",
+  hours: "",
+  lat: 0,
+  lng: 0,
+};
+
+// useSyncExternalStore exige que la misma lectura devuelva el MISMO objeto; si cada
+// lectura creara uno nuevo (JSON.parse), React entraría en un ciclo infinito de renders.
+let cachedRaw: string | null = null;
+let cachedAgent: Agent = NO_AGENT;
+
 function getActiveAgentSnapshot(): Agent {
-  if (typeof window === "undefined") return SEED_AGENTS[0];
+  if (typeof window === "undefined") return NO_AGENT;
   try {
-    const saved = localStorage.getItem("ideal_active_agent");
-    if (saved) return JSON.parse(saved);
-  } catch {}
-  return SEED_AGENTS[0];
+    const raw = localStorage.getItem(ACTIVE_AGENT_KEY);
+    if (raw === cachedRaw) return cachedAgent;
+    cachedRaw = raw;
+    cachedAgent = raw ? (JSON.parse(raw) as Agent) : NO_AGENT;
+    return cachedAgent;
+  } catch {
+    return NO_AGENT;
+  }
 }
 
 function CapturaEnvioContent() {
@@ -40,7 +64,7 @@ function CapturaEnvioContent() {
   const activeAgent = useSyncExternalStore(
     subscribeToStorage,
     getActiveAgentSnapshot,
-    () => SEED_AGENTS[0]
+    () => NO_AGENT
   );
 
   // 1. Control y Encabezado de la Forma (Llenado a Mano)
@@ -76,7 +100,7 @@ function CapturaEnvioContent() {
     setSender((prev) => ({ ...prev, fullName: val }));
     if (val.trim().length >= 1) {
       try {
-        const res = await fetch(`/api/historial?q=${encodeURIComponent(val)}`);
+        const res = await apiFetch(`/api/historial?q=${encodeURIComponent(val)}`);
         const json = await res.json();
         if (json.success && json.data) {
           setNameSuggestions(json.data);
@@ -96,7 +120,7 @@ function CapturaEnvioContent() {
     const clean = val.replace(/\D/g, "");
     if (clean.length >= 2) {
       try {
-        const res = await fetch(`/api/historial?q=${encodeURIComponent(clean)}`);
+        const res = await apiFetch(`/api/historial?q=${encodeURIComponent(clean)}`);
         const json = await res.json();
         if (json.success && json.data) {
           setNameSuggestions(json.data);
@@ -140,16 +164,47 @@ function CapturaEnvioContent() {
   const [insuranceCost, setInsuranceCost] = useState<string>("");
 
   // 5. Costos (Todo Llenado a Mano)
-  const [costEnvio, setCostEnvio] = useState<string>("89.70");
+  const [costEnvio, setCostEnvio] = useState<string>("");
   const [costCaja, setCostCaja] = useState<string>("");
   const [costPaleta, setCostPaleta] = useState<string>("");
   const [costDescuento, setCostDescuento] = useState<string>("");
-  const [costTotal, setCostTotal] = useState<string>("89.70");
+  const [costTotal, setCostTotal] = useState<string>("");
 
   // 6. Aceptación de términos y condiciones (el cliente firma la hoja impresa)
   const [termsAccepted, setTermsAccepted] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // La cookie de sesión manda: confirma quién entró y trae los precios sugeridos por tamaño.
+  const [tarifas, setTarifas] = useState<Array<{ medidas: string; precioUSD: number }>>([]);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await apiFetch("/api/sesion");
+        if (!res.ok) return;
+        const json = await res.json();
+        if (alive && json.data) {
+          const saved = localStorage.getItem(ACTIVE_AGENT_KEY);
+          if (!saved || JSON.parse(saved).id !== json.data.id) {
+            localStorage.setItem(ACTIVE_AGENT_KEY, JSON.stringify(json.data));
+            window.dispatchEvent(new Event("storage"));
+          }
+        }
+        const t = await apiFetch("/api/tarifas");
+        if (t.ok) {
+          const tj = await t.json();
+          if (alive && tj.success) setTarifas(tj.data);
+        }
+      } catch {
+        // sin red: el formulario sigue funcionando, sin precio sugerido
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const suggestedPrice = tarifas.find((t) => t.medidas === `${dimX}x${dimY}x${dimZ}`)?.precioUSD;
 
   // Consulta predictiva a la API para autollenar Remitente
   useEffect(() => {
@@ -161,7 +216,7 @@ function CapturaEnvioContent() {
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const res = await fetch(`/api/historial?q=${encodeURIComponent(searchQuery)}`);
+        const res = await apiFetch(`/api/historial?q=${encodeURIComponent(searchQuery)}`);
         const json = await res.json();
         if (isMounted && json.success) {
           setSearchResults(json.data);
@@ -289,14 +344,26 @@ function CapturaEnvioContent() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/envios", {
+      const res = await apiFetch("/api/envios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           agentId: activeAgent.id,
           agentName: agentNameInput || activeAgent.storeName,
           sender,
-          recipient,
+          // El formulario llama "street" a la dirección; el envío y la hoja impresa usan "address".
+          recipient: {
+            fullName: recipient.fullName,
+            phone: recipient.phone,
+            phone2: recipient.phone2,
+            deliveryType: recipient.deliveryType,
+            address: recipient.street,
+            colonia: recipient.colonia,
+            city: recipient.city,
+            state: recipient.state,
+            zip: recipient.zip,
+            references: recipient.references,
+          },
           packageDetails: {
             serviceType,
             weightLbs: parseFloat(weight) || 0,
@@ -322,8 +389,7 @@ function CapturaEnvioContent() {
 
       const json = await res.json();
       if (json.success && json.data) {
-        const qrCodeData = encodeShipmentToQR(json.data);
-        router.push(`/portal/impresion/${json.data.id}?d=${encodeURIComponent(qrCodeData)}`);
+        router.push(`/portal/impresion/${json.data.id}`);
       } else {
         alert(json.error || "Error al registrar el envío. Inténtalo de nuevo.");
       }
@@ -380,9 +446,13 @@ function CapturaEnvioContent() {
 
           <button
             type="button"
-            onClick={() => {
-              localStorage.removeItem("ideal_agent_authenticated");
-              router.push("/portal");
+            onClick={async () => {
+              try {
+                await fetch("/api/sesion", { method: "DELETE", credentials: "same-origin" });
+              } finally {
+                localStorage.removeItem(ACTIVE_AGENT_KEY);
+                router.push("/portal");
+              }
             }}
             className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-lg transition"
           >
@@ -1034,10 +1104,20 @@ function CapturaEnvioContent() {
                       required
                       value={costEnvio}
                       onChange={(e) => setCostEnvio(e.target.value)}
-                      placeholder="89.70"
+                      placeholder="0.00"
                       className="w-28 px-2 py-1 bg-white border border-stone-300 rounded text-right font-bold"
                     />
                   </div>
+
+                  {suggestedPrice !== undefined && costEnvio !== suggestedPrice.toFixed(2) && (
+                    <button
+                      type="button"
+                      onClick={() => setCostEnvio(suggestedPrice.toFixed(2))}
+                      className="w-full text-right text-[11px] font-bold text-[#3E5C10] hover:underline"
+                    >
+                      Precio para {dimX}×{dimY}×{dimZ}: ${suggestedPrice.toFixed(2)} · Usar
+                    </button>
+                  )}
 
                   <div className="flex items-center justify-between">
                     <span>Caja: +$</span>
@@ -1105,7 +1185,7 @@ function CapturaEnvioContent() {
                     required
                     value={costTotal}
                     onChange={(e) => setCostTotal(e.target.value)}
-                    placeholder="89.70"
+                    placeholder="0.00"
                     className="w-36 px-2 py-1.5 bg-white border-2 border-black rounded text-right font-black text-xl text-[#0E283F]"
                   />
                 </div>

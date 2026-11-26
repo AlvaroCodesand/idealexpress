@@ -43,7 +43,7 @@ export function sucursalToAgent(r: SucursalRow): Agent {
 export function listSucursales(db: Database.Database, onlyActive = true): Agent[] {
   const where = onlyActive ? "activa = 1 AND visible_directorio = 1" : "activa = 1";
   const rows = db
-    .prepare(`SELECT ${SUCURSAL_COLUMNS} FROM sucursales WHERE ${where} ORDER BY ciudad, nombre`)
+    .prepare(`SELECT ${SUCURSAL_COLUMNS} FROM sucursales WHERE ${where} ORDER BY (ciudad IS NULL), ciudad, nombre`)
     .all() as SucursalRow[];
   return rows.map(sucursalToAgent);
 }

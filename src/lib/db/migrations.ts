@@ -169,8 +169,23 @@ function v1(db: Database.Database): void {
   );
 }
 
+/** v2: historial de escaneos del QR de cada caja (quién consultó y cuándo). */
+function v2(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE caja_eventos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      caja_id TEXT NOT NULL REFERENCES cajas(id) ON DELETE CASCADE,
+      agente_id TEXT REFERENCES agentes(id),
+      tipo TEXT NOT NULL DEFAULT 'escaneo',
+      creado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX ix_caja_eventos_caja ON caja_eventos(caja_id, id);
+  `);
+}
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "esquema v2: sucursales, agentes, remitentes, envios, cajas, tarifas", up: v1 },
+  { version: 2, name: "historial de escaneos de cajas", up: v2 },
 ];
 
 export interface MigrationResult {

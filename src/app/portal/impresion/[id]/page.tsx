@@ -1,58 +1,52 @@
 "use client";
 
-import React, { useEffect, useState, useMemo, Suspense } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import Image from "next/image";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Shipment } from "@/types";
-import { INITIAL_SHIPMENTS } from "@/constants/seedData";
 import { TARIFF_CONFIG } from "@/constants/config";
+import { apiFetch } from "@/lib/apiClient";
 import { Printer, ArrowLeft } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { decodeShipmentFromQR, encodeShipmentToQR } from "@/utils/qrPayload";
 
 function ImpresionEnvioContent() {
   const params = useParams();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const shipmentId = params?.id as string;
-  const encodedParam = searchParams.get("d");
 
-  const initialShipment = useMemo(() => {
-    if (encodedParam) {
-      return decodeShipmentFromQR(encodedParam);
-    }
-    return null;
-  }, [encodedParam]);
-
-  const [shipment, setShipment] = useState<Shipment | null>(initialShipment);
-  const [loading, setLoading] = useState(!initialShipment);
+  const [shipment, setShipment] = useState<Shipment | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<"not-found" | "network" | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    // Si ya fue reconstruido directamente desde el parámetro QR (?d=...), no se requiere consulta
-    if (initialShipment) {
-      return;
-    }
-
-    // Consulta a la API como respaldo si no viene ?d=
+    let alive = true;
     async function loadShipment() {
+      setLoading(true);
+      setLoadError(null);
       try {
-        const res = await fetch(`/api/envios?id=${encodeURIComponent(shipmentId)}`);
-        const json = await res.json();
-        if (json.success && json.data) {
-          setShipment(json.data);
-        } else {
-          setShipment(INITIAL_SHIPMENTS[0]);
+        const res = await apiFetch(`/api/envios?id=${encodeURIComponent(shipmentId)}`);
+        if (res.status === 401) return; // apiFetch ya mandó al login
+        if (res.status === 404) {
+          if (alive) setLoadError("not-found");
+          return;
         }
+        const json = await res.json();
+        if (!alive) return;
+        if (json.success && json.data) setShipment(json.data);
+        else setLoadError("network");
       } catch (err) {
         console.error(err);
-        setShipment(INITIAL_SHIPMENTS[0]);
+        if (alive) setLoadError("network");
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     }
-
     loadShipment();
-  }, [shipmentId, initialShipment]);
+    return () => {
+      alive = false;
+    };
+  }, [shipmentId, attempt]);
 
   if (loading) {
     return (
@@ -62,16 +56,31 @@ function ImpresionEnvioContent() {
     );
   }
 
+  // Nunca se muestran datos de otro envío: si no se pudo cargar, se dice claro.
   if (!shipment) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 space-y-4 font-sans">
-        <p className="text-slate-800 font-bold">No se encontró la información del envío.</p>
-        <button
-          onClick={() => router.push("/portal/captura")}
-          className="px-4 py-2 bg-[#0E283F] text-white rounded-xl text-xs font-bold"
-        >
-          Volver a Captura
-        </button>
+        <p className="text-slate-800 font-bold">
+          {loadError === "not-found"
+            ? "No se encontró este envío."
+            : "No se pudo cargar el envío. Revisa tu conexión e inténtalo de nuevo."}
+        </p>
+        <div className="flex gap-3">
+          {loadError !== "not-found" && (
+            <button
+              onClick={() => setAttempt((n) => n + 1)}
+              className="px-4 py-2 bg-[#0E283F] text-white rounded-xl text-xs font-bold"
+            >
+              Reintentar
+            </button>
+          )}
+          <button
+            onClick={() => router.push("/portal/captura")}
+            className="px-4 py-2 bg-stone-200 text-slate-800 rounded-xl text-xs font-bold"
+          >
+            Volver a Captura
+          </button>
+        </div>
       </div>
     );
   }
@@ -80,10 +89,12 @@ function ImpresionEnvioContent() {
   const serviceType = shipment.packageDetails.serviceType || "Regular";
   const boxCode = shipment.packageDetails?.boxNumber || shipment.folio;
 
-  // URL para el código QR con el folio/ID de envío
-  const b64Data = encodeShipmentToQR(shipment);
-  const shipmentRef = shipment.id || shipment.folio;
-  const qrUrl = `https://idealexpress.codesand.online/portal/impresion/${encodeURIComponent(shipmentRef)}?d=${encodeURIComponent(b64Data)}`;
+  // El QR solo lleva un identificador opaco de la caja. Los datos se ven iniciando
+  // sesión; nada de lo que dice el código revela nombres, teléfonos ni domicilios.
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const qrFor = (boxId: string) => `${origin}/portal/caja/${boxId}`;
+  const boxes = shipment.boxes ?? [];
+  const labels: Array<(typeof boxes)[number] | null> = boxes.length > 0 ? boxes : [null];
 
   return (
     <div className="bg-stone-200 min-h-screen py-8 print:py-0 print:bg-white text-slate-900 font-sans">
@@ -100,10 +111,13 @@ function ImpresionEnvioContent() {
             </button>
             <div>
               <strong className="text-xs sm:text-sm text-slate-900 block font-display">
-                Caja Registrada: {boxCode} ({shipment.folio})
+                Recibo registrado: {shipment.folio}
+                {labels.length > 1 ? ` · ${labels.length} cajas` : ""}
               </strong>
               <span className="text-[11px] text-slate-500 font-mono">
-                Guía oficial generada. Lista para imprimir o consultar en digital.
+                {labels.length > 1
+                  ? `Se imprimen la hoja del cliente y ${labels.length} etiquetas, una por caja.`
+                  : "Se imprimen la hoja del cliente y la etiqueta de la caja."}
               </span>
             </div>
           </div>
@@ -161,14 +175,16 @@ function ImpresionEnvioContent() {
 
               {/* Recuadro Negro Oficial de NÚMERO DE CAJA y QR del Cliente */}
               <div className="flex items-center gap-3">
-                <div className="border border-stone-300 p-1 bg-white rounded shadow-2xs print:border-black">
-                  <QRCodeSVG
-                    value={qrUrl}
-                    size={46}
-                    level="L"
-                    marginSize={0}
-                  />
-                </div>
+                {boxes[0] && (
+                  <div className="border border-stone-300 p-1 bg-white rounded shadow-2xs print:border-black">
+                    <QRCodeSVG
+                      value={qrFor(boxes[0].id)}
+                      size={46}
+                      level="L"
+                      marginSize={0}
+                    />
+                  </div>
+                )}
 
                 <div>
                   <span className="font-mono font-bold text-xs uppercase tracking-wider block text-right">
@@ -369,6 +385,18 @@ function ImpresionEnvioContent() {
                         <span>+${Number(shipment.packageDetails.tvPriceUSD).toFixed(2)}</span>
                       </div>
                     )}
+                    {Number(shipment.packageDetails.sobrepesoUSD || 0) > 0 && (
+                      <div className="flex justify-between">
+                        <span>Sobrepeso:</span>
+                        <span>+${Number(shipment.packageDetails.sobrepesoUSD).toFixed(2)}</span>
+                      </div>
+                    )}
+                    {Number(shipment.packageDetails.paletaUSD || 0) > 0 && (
+                      <div className="flex justify-between">
+                        <span>Paleta:</span>
+                        <span>+${Number(shipment.packageDetails.paletaUSD).toFixed(2)}</span>
+                      </div>
+                    )}
                     {Number(shipment.packageDetails.discountUSD || 0) > 0 && (
                       <div className="flex justify-between text-emerald-700 font-bold">
                         <span>Descuento:</span>
@@ -437,9 +465,17 @@ function ImpresionEnvioContent() {
         </div>
 
         {/* ======================================================== */}
-        {/* HOJA 2: ETIQUETA ADHESIVA PARA LA CAJA (CON QR AUTÓNOMO) */}
+        {/* HOJA 2: ETIQUETA ADHESIVA PARA LA CAJA (UNA POR CAJA, CON SU QR) */}
         {/* ======================================================== */}
-        <div className="bg-white p-8 sm:p-12 rounded-2xl shadow-md border border-stone-300 print:border-none print:shadow-none print:p-8 print:rounded-none min-h-[1050px] flex flex-col justify-between">
+        {labels.map((box, index) => {
+          const labelCode = box?.code ?? boxCode;
+          return (
+        <div
+          key={box?.id ?? "unica"}
+          className={`bg-white p-8 sm:p-12 rounded-2xl shadow-md border border-stone-300 print:border-none print:shadow-none print:p-8 print:rounded-none min-h-[1050px] flex flex-col justify-between ${
+            index < labels.length - 1 ? "print:break-after-page" : ""
+          }`}
+        >
           <div className="space-y-6">
             <div className="border-4 border-slate-950 p-4 rounded-xl flex items-center justify-between bg-stone-100">
               <div className="flex items-center gap-4">
@@ -457,12 +493,12 @@ function ImpresionEnvioContent() {
                     ETIQUETA DE CONTROL LOGÍSTICO Y CRUCE
                   </span>
                   <span className="text-3xl font-mono font-black text-slate-950 tracking-tight">
-                    {boxCode}
+                    {labelCode}
                   </span>
                 </div>
               </div>
               <div className="text-right">
-                <span className="text-xs font-bold text-slate-600 block">Bulto: 1 de 1</span>
+                <span className="text-xs font-bold text-slate-600 block">Bulto: {index + 1} de {labels.length}</span>
                 <span className="text-lg font-black text-[#1E3A5F] block font-mono">
                   {shipment.packageDetails.weightLbs} LBS
                 </span>
@@ -541,10 +577,10 @@ function ImpresionEnvioContent() {
                 CONTROL LOGÍSTICO Y CRUCE ADUANAL
               </span>
               <p className="text-[11px] text-slate-500 max-w-sm leading-relaxed">
-                Escanee con la cámara de su celular para consultar la guía digital, teléfonos y detalles de entrega a domicilio.
+                Código de control interno. El personal de Ideal Express lo escanea para consultar el detalle y el historial de esta caja (requiere iniciar sesión).
               </p>
               <div className="pt-2 flex items-center gap-2 text-xs font-mono text-slate-700 font-bold">
-                <span>[CAJA: {boxCode}]</span>
+                <span>[CAJA: {labelCode}]</span>
                 <span>·</span>
                 <span>[FOLIO: {shipment.folio}]</span>
               </div>
@@ -552,15 +588,19 @@ function ImpresionEnvioContent() {
 
             <div className="border-4 border-slate-950 p-3 rounded-2xl bg-white shadow-xs flex flex-col items-center shrink-0">
               <div className="p-1.5 bg-white flex items-center justify-center">
-                <QRCodeSVG
-                  value={qrUrl}
-                  size={120}
-                  level="M"
-                  marginSize={1}
-                />
+                {box ? (
+                  <QRCodeSVG
+                    value={qrFor(box.id)}
+                    size={120}
+                    level="M"
+                    marginSize={1}
+                  />
+                ) : (
+                  <span className="text-xs text-slate-500 p-8">Sin QR</span>
+                )}
               </div>
               <span className="text-xs font-mono font-black mt-1 text-black tracking-wider">
-                {boxCode}
+                {labelCode}
               </span>
               <span className="text-[9px] font-mono text-slate-500 uppercase">
                 Escanear con Cámara
@@ -568,6 +608,8 @@ function ImpresionEnvioContent() {
             </div>
           </div>
         </div>
+          );
+        })}
       </div>
     </div>
   );
