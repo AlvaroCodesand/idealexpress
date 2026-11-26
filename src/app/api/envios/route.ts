@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Shipment } from "@/types";
-import { saveShipmentToDb, getShipmentFromDb, getAllShipmentsFromDb } from "@/lib/db";
+import {
+  ShipmentError,
+  createShipmentInDb,
+  getAllShipmentsFromDb,
+  getShipmentFromDb,
+} from "@/lib/db";
+import { validateShipmentInput } from "@/lib/validation";
 
 // GET: Consultar un envío específico o buscar en el manifiesto general
 export async function GET(request: NextRequest) {
@@ -40,44 +45,41 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: Registrar nueva caja, folio y sincronizar cliente/destinatario
+// POST: Registrar un envío. El folio y las cajas los asigna el sistema.
 export async function POST(request: NextRequest) {
+  let body: unknown;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "La solicitud no es un JSON válido." },
+      { status: 400 }
+    );
+  }
 
-    // Generar folio único secuencial si no viene
-    const nextFolioNum = 100 + Math.floor(Math.random() * 900);
-    const folio = `IE-2026-B${nextFolioNum}`;
-    const id = `SHIP-${Date.now().toString().slice(-6)}`;
+  const parsed = validateShipmentInput(body);
+  if (!parsed.ok) {
+    return NextResponse.json(
+      { success: false, error: parsed.errors[0], errors: parsed.errors },
+      { status: 400 }
+    );
+  }
 
-    const newShipment: Shipment = {
-      id,
-      folio,
-      createdAt: new Date().toISOString(),
-      agentId: body.agentId || "AG-01",
-      agentName: body.agentName || "El Correcaminos Multiservicios",
-      sender: body.sender,
-      recipient: body.recipient,
-      packageDetails: {
-        ...body.packageDetails,
-        boxNumber: body.packageDetails?.boxNumber || `BC-${nextFolioNum}`,
-      },
-      status: "Recibido en Tienda",
-    };
-
-    // Guardar en SQLite y ejecutar Upsert automático en clientes
-    saveShipmentToDb(newShipment);
-
+  try {
+    const shipment = createShipmentInDb(parsed.value);
     return NextResponse.json({
       success: true,
       message: "Envío registrado con éxito en la base de datos",
-      data: newShipment,
+      data: shipment,
     });
   } catch (err) {
+    if (err instanceof ShipmentError) {
+      return NextResponse.json({ success: false, error: err.message }, { status: 400 });
+    }
     console.error("Error en POST /api/envios", err);
     return NextResponse.json(
       { success: false, error: "Error al registrar el envío en la base de datos" },
-      { status: 400 }
+      { status: 500 }
     );
   }
 }

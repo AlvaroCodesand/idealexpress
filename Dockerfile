@@ -41,6 +41,10 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
+# Scripts de operación (p. ej. generar los PINs reales: scripts/pins-produccion.md).
+# Usan solo better-sqlite3 y node:crypto, que ya están en node_modules.
+COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
+
 USER nextjs
 
 EXPOSE 3000

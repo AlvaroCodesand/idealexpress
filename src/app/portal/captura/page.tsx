@@ -46,7 +46,8 @@ function CapturaEnvioContent() {
   // 1. Control y Encabezado de la Forma (Llenado a Mano)
   const [customAgentName, setCustomAgentName] = useState<string | null>(null);
   const agentNameInput = customAgentName ?? activeAgent.storeName;
-  const [boxNumber, setBoxNumber] = useState<string>("BC-1306");
+  // El número de caja (prefijo de la sucursal + consecutivo) lo asigna el sistema al guardar.
+  const [boxCount, setBoxCount] = useState<string>("1");
   const [date, setDate] = useState<string>(() => {
     const today = new Date();
     return `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
@@ -145,6 +146,9 @@ function CapturaEnvioContent() {
   const [costDescuento, setCostDescuento] = useState<string>("");
   const [costTotal, setCostTotal] = useState<string>("89.70");
 
+  // 6. Aceptación de términos y condiciones (el cliente firma la hoja impresa)
+  const [termsAccepted, setTermsAccepted] = useState(false);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Consulta predictiva a la API para autollenar Remitente
@@ -218,7 +222,8 @@ function CapturaEnvioContent() {
     setSelectedClient(null);
     setSearchQuery("");
     setCustomAgentName(null);
-    setBoxNumber("BC-" + Math.floor(1000 + Math.random() * 9000));
+    setBoxCount("1");
+    setTermsAccepted(false);
     setSender({
       fullName: "",
       phone: "",
@@ -273,8 +278,12 @@ function CapturaEnvioContent() {
 
   const handleSaveAndPrint = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!boxNumber || !sender.fullName || !recipient.fullName || !costTotal) {
-      alert("Por favor completa el Número de Caja, Remitente, Destinatario y Total.");
+    if (!sender.fullName || !recipient.fullName || !costTotal) {
+      alert("Por favor completa Remitente, Destinatario y Total.");
+      return;
+    }
+    if (!termsAccepted) {
+      alert("Marca la aceptación de términos y condiciones antes de guardar.");
       return;
     }
 
@@ -300,11 +309,14 @@ function CapturaEnvioContent() {
             boxPriceUSD: parseFloat(costCaja) || 0,
             tvSizeInches: tvSize || undefined,
             tvPriceUSD: parseFloat(tvCost) || 0,
+            sobrepesoUSD: parseFloat(sobrepesoTotal) || 0,
+            paletaUSD: parseFloat(costPaleta) || 0,
             discountUSD: parseFloat(costDescuento) || 0,
             totalUSD: parseFloat(costTotal) || 0,
-            boxNumber,
             date,
           },
+          cantidadCajas: parseInt(boxCount, 10) || 1,
+          termsAccepted,
         }),
       });
 
@@ -313,7 +325,7 @@ function CapturaEnvioContent() {
         const qrCodeData = encodeShipmentToQR(json.data);
         router.push(`/portal/impresion/${json.data.id}?d=${encodeURIComponent(qrCodeData)}`);
       } else {
-        alert("Error al registrar el envío. Inténtalo de nuevo.");
+        alert(json.error || "Error al registrar el envío. Inténtalo de nuevo.");
       }
     } catch (err) {
       console.error(err);
@@ -393,19 +405,27 @@ function CapturaEnvioContent() {
               </h2>
             </div>
 
-            {/* Recuadro Negro Oficial de NÚMERO DE CAJA (Editable a mano) */}
-            <div className="flex items-center gap-2">
-              <span className="font-mono font-black text-xs uppercase tracking-wider text-black">
-                NÚMERO DE CAJA:
-              </span>
-              <input
-                type="text"
-                required
-                value={boxNumber}
-                onChange={(e) => setBoxNumber(e.target.value)}
-                placeholder="BC-1306"
-                className="w-40 px-3 py-1.5 text-xl font-mono font-black text-black bg-amber-50 border-3 border-black rounded text-center tracking-wider uppercase shadow-xs"
-              />
+            {/* NÚMERO DE CAJA: lo asigna el sistema al guardar (prefijo de la sucursal + consecutivo) */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-black text-xs uppercase tracking-wider text-black">
+                  NÚMERO DE CAJA:
+                </span>
+                <span className="px-3 py-1.5 text-sm font-mono font-bold text-slate-600 bg-stone-100 border-2 border-dashed border-stone-400 rounded">
+                  Se asigna al guardar
+                </span>
+              </div>
+              <label className="flex items-center gap-2 font-mono text-xs font-bold text-black uppercase">
+                <span>Cajas:</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={boxCount}
+                  onChange={(e) => setBoxCount(e.target.value)}
+                  className="w-16 px-2 py-1.5 text-base font-black text-center border-2 border-black rounded bg-amber-50"
+                />
+              </label>
             </div>
           </div>
 
@@ -1093,6 +1113,20 @@ function CapturaEnvioContent() {
             </div>
           </div>
         </div>
+
+        {/* ACEPTACIÓN DE TÉRMINOS Y CONDICIONES (el cliente firma la hoja impresa) */}
+        <label className="flex items-start gap-3 bg-white border border-stone-300 rounded-xl p-4 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(e) => setTermsAccepted(e.target.checked)}
+            className="mt-0.5 w-5 h-5 shrink-0"
+          />
+          <span className="text-xs sm:text-sm text-slate-700 leading-snug">
+            <strong className="text-[#0E283F]">El cliente aceptó los términos y condiciones</strong> de
+            la política general de envíos impresa en la hoja y la firmará.
+          </span>
+        </label>
 
         {/* BOTÓN PARA GUARDAR E IMPRIMIR */}
         <div className="flex flex-col sm:flex-row items-center justify-end gap-4 pt-2">

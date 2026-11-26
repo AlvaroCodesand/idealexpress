@@ -1,0 +1,158 @@
+import type { PackageDetails, Shipment } from "@/types";
+import { fromCents, toCents } from "./money";
+import { phoneKey } from "./phone";
+
+/** Envío ya validado y normalizado, listo para guardarse. */
+export interface ShipmentInput {
+  sucursalId: string;
+  sender: Shipment["sender"];
+  recipient: Shipment["recipient"];
+  packageDetails: PackageDetails;
+  boxCount: number;
+  termsAccepted: true;
+}
+
+export type ValidationResult =
+  | { ok: true; value: ShipmentInput }
+  | { ok: false; errors: string[] };
+
+const MAX_SHORT = 200;
+const MAX_LONG = 1000;
+export const MAX_BOXES_PER_SHIPMENT = 50;
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function text(
+  errors: string[],
+  label: string,
+  value: unknown,
+  opts: { required?: boolean; max?: number } = {}
+): string {
+  const max = opts.max ?? MAX_SHORT;
+  if (value === undefined || value === null) {
+    if (opts.required) errors.push(`Falta ${label}.`);
+    return "";
+  }
+  if (typeof value !== "string" && typeof value !== "number") {
+    errors.push(`${label}: debe ser texto.`);
+    return "";
+  }
+  const s = String(value).trim();
+  if (opts.required && !s) errors.push(`Falta ${label}.`);
+  if (s.length > max) {
+    errors.push(`${label}: máximo ${max} caracteres.`);
+    return "";
+  }
+  return s;
+}
+
+function money(errors: string[], label: string, value: unknown, required = false): number {
+  if (value === undefined || value === null || value === "") {
+    if (required) errors.push(`Falta ${label}.`);
+    return 0;
+  }
+  try {
+    return fromCents(toCents(value));
+  } catch {
+    errors.push(`${label}: monto inválido.`);
+    return 0;
+  }
+}
+
+/** Valida el cuerpo que manda el formulario de captura. Nunca lanza. */
+export function validateShipmentInput(body: unknown): ValidationResult {
+  const errors: string[] = [];
+  if (!isObj(body)) return { ok: false, errors: ["Solicitud inválida."] };
+
+  const s = isObj(body.sender) ? body.sender : {};
+  const r = isObj(body.recipient) ? body.recipient : {};
+  const p = isObj(body.packageDetails) ? body.packageDetails : {};
+  if (!isObj(body.sender)) errors.push("Falta el remitente.");
+  if (!isObj(body.recipient)) errors.push("Falta el destinatario.");
+  if (!isObj(body.packageDetails)) errors.push("Faltan los datos del paquete.");
+
+  const sucursalId = text(errors, "la sucursal", body.agentId ?? body.sucursalId, { required: true });
+
+  const sender: Shipment["sender"] = {
+    fullName: text(errors, "el nombre del remitente", s.fullName, { required: true }),
+    phone: text(errors, "el teléfono del remitente", s.phone),
+    address: text(errors, "la dirección del remitente", s.address),
+    city: text(errors, "la ciudad del remitente", s.city),
+    state: text(errors, "el estado del remitente", s.state),
+    zip: text(errors, "el C.P. del remitente", s.zip),
+  };
+
+  const deliveryType = r.deliveryType === "Oficina de Estafeta" ? "Oficina de Estafeta" : "Domicilio";
+  const recipient: Shipment["recipient"] = {
+    fullName: text(errors, "el nombre del destinatario", r.fullName, { required: true }),
+    phone: text(errors, "el teléfono del destinatario", r.phone, { required: true }),
+    phone2: text(errors, "el teléfono 2 del destinatario", r.phone2) || undefined,
+    deliveryType,
+    address: text(errors, "la dirección del destinatario", r.address, { required: true }),
+    colonia: text(errors, "la colonia del destinatario", r.colonia) || undefined,
+    city: text(errors, "la ciudad del destinatario", r.city, { required: true }),
+    state: text(errors, "el estado del destinatario", r.state, { required: true }),
+    zip: text(errors, "el C.P. del destinatario", r.zip),
+    references: text(errors, "las referencias", r.references, { max: MAX_LONG }) || undefined,
+  };
+  if (recipient.phone && !phoneKey(recipient.phone)) {
+    errors.push("El teléfono del destinatario debe tener al menos 7 dígitos.");
+  }
+
+  const boxSize = text(errors, "las medidas de la caja", p.boxSize, { required: true });
+  if (boxSize && !/\d/.test(boxSize)) errors.push("Las medidas de la caja deben incluir números.");
+
+  const declaredContent = text(errors, "el contenido del paquete", p.declaredContent, {
+    required: true,
+    max: MAX_LONG,
+  });
+
+  let weightLbs = 0;
+  if (p.weightLbs !== undefined && p.weightLbs !== null && p.weightLbs !== "") {
+    const w = Number(p.weightLbs);
+    if (!Number.isFinite(w) || w < 0) errors.push("El peso es inválido.");
+    else weightLbs = w;
+  }
+
+  const serviceType =
+    p.serviceType === "Plus" || p.serviceType === "Express" ? p.serviceType : "Regular";
+
+  const packageDetails: PackageDetails = {
+    serviceType,
+    weightLbs,
+    boxSize,
+    declaredContent,
+    hasInsurance: p.hasInsurance === true,
+    declaredValueUSD: money(errors, "el valor declarado", p.declaredValueUSD),
+    shippingCostUSD: money(errors, "el costo de envío", p.shippingCostUSD),
+    insuranceCostUSD: money(errors, "la aseguranza", p.insuranceCostUSD),
+    boxPriceUSD: money(errors, "el precio de la caja", p.boxPriceUSD),
+    tvSizeInches: text(errors, "el tamaño de la TV", p.tvSizeInches, { max: 20 }) || undefined,
+    tvPriceUSD: money(errors, "el costo de la TV", p.tvPriceUSD),
+    sobrepesoUSD: money(errors, "el sobrepeso", p.sobrepesoUSD),
+    fleteUSD: money(errors, "el flete", p.fleteUSD),
+    paletaUSD: money(errors, "la paleta", p.paletaUSD),
+    discountUSD: money(errors, "el descuento", p.discountUSD),
+    date: text(errors, "la fecha", p.date, { max: 20 }) || undefined,
+    totalUSD: money(errors, "el total", p.totalUSD, true),
+  };
+
+  let boxCount = 1;
+  if (body.cantidadCajas !== undefined && body.cantidadCajas !== null && body.cantidadCajas !== "") {
+    const n = Number(body.cantidadCajas);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_BOXES_PER_SHIPMENT) {
+      errors.push(`La cantidad de cajas debe ser un entero entre 1 y ${MAX_BOXES_PER_SHIPMENT}.`);
+    } else boxCount = n;
+  }
+
+  if (body.termsAccepted !== true) {
+    errors.push("Falta la aceptación de términos y condiciones.");
+  }
+
+  if (errors.length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    value: { sucursalId, sender, recipient, packageDetails, boxCount, termsAccepted: true },
+  };
+}

@@ -12,6 +12,13 @@ export const APP_CONFIG = {
   deliveryWindowText: "2 a 3 semanas",
 };
 
+/**
+ * Destinatarios que se recuerdan por remitente (los más recientes primero).
+ * En el Excel de 2026 el máximo real fue 5 por remitente; 6 deja un margen.
+ * Los destinatarios que salen de la lista siguen en los recibos guardados.
+ */
+export const MAX_DESTINATARIOS_LIBRETA = 6;
+
 export const TARIFF_CONFIG: TariffConfig = {
   pricePerPound: 2.99,
   minPounds: 15,
