@@ -72,6 +72,33 @@ function CapturaEnvioContent() {
   const agentNameInput = customAgentName ?? activeAgent.storeName;
   // El número de caja (prefijo de la sucursal + consecutivo) lo asigna el sistema al guardar.
   const [boxCount, setBoxCount] = useState<string>("1");
+  // Número de caja apartado para esta pantalla. El token en sessionStorage hace que recargar
+  // la página reutilice el mismo número en vez de gastar otro.
+  const [nextFolio, setNextFolio] = useState<string | null>(null);
+  const folioToken = React.useRef<string>("");
+  useEffect(() => {
+    let token = "";
+    try {
+      token = sessionStorage.getItem("ie_folio_token") ?? "";
+      if (!token) {
+        token = crypto.randomUUID();
+        sessionStorage.setItem("ie_folio_token", token);
+      }
+    } catch {
+      token = crypto.randomUUID();
+    }
+    folioToken.current = token;
+    apiFetch("/api/envios/siguiente", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) setNextFolio(json.data.codigo);
+      })
+      .catch(() => {});
+  }, []);
   const [date, setDate] = useState<string>(() => {
     const today = new Date();
     return `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
@@ -90,6 +117,7 @@ function CapturaEnvioContent() {
   const [sender, setSender] = useState({
     fullName: "",
     phone: "",
+    email: "",
     address: "",
     city: "Milwaukee",
     state: "WI",
@@ -243,6 +271,7 @@ function CapturaEnvioContent() {
     setSender({
       fullName: client.fullName,
       phone: client.phone,
+      email: client.email ?? "",
       address: client.street,
       city: client.city,
       state: client.state,
@@ -282,6 +311,7 @@ function CapturaEnvioContent() {
     setSender({
       fullName: "",
       phone: "",
+      email: "",
       address: "",
       city: activeAgent.city || "Milwaukee",
       state: activeAgent.state || "WI",
@@ -384,11 +414,17 @@ function CapturaEnvioContent() {
           },
           cantidadCajas: parseInt(boxCount, 10) || 1,
           termsAccepted,
+          folioToken: folioToken.current,
         }),
       });
 
       const json = await res.json();
       if (json.success && json.data) {
+        try {
+          sessionStorage.removeItem("ie_folio_token"); // el siguiente envío aparta un número nuevo
+        } catch {
+          /* sin almacenamiento */
+        }
         router.push(`/portal/impresion/${json.data.id}`);
       } else {
         alert(json.error || "Error al registrar el envío. Inténtalo de nuevo.");
@@ -481,8 +517,15 @@ function CapturaEnvioContent() {
                 <span className="font-mono font-black text-xs uppercase tracking-wider text-black">
                   NÚMERO DE CAJA:
                 </span>
-                <span className="px-3 py-1.5 text-sm font-mono font-bold text-slate-600 bg-stone-100 border-2 border-dashed border-stone-400 rounded">
-                  Se asigna al guardar
+                <span
+                  className="px-3 py-1.5 text-lg font-mono font-black text-black bg-amber-50 border-2 border-black rounded tracking-wider"
+                  title="Se confirma al guardar"
+                >
+                  {nextFolio
+                    ? (parseInt(boxCount, 10) || 1) > 1
+                      ? `${nextFolio}-1 a ${nextFolio}-${parseInt(boxCount, 10)}`
+                      : nextFolio
+                    : "…"}
                 </span>
               </div>
               <label className="flex items-center gap-2 font-mono text-xs font-bold text-black uppercase">
@@ -661,14 +704,24 @@ function CapturaEnvioContent() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Teléfono: (___) ___-____</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Teléfono (opcional): (___) ___-____</label>
               <input
                 type="tel"
-                required
                 value={sender.phone}
                 onChange={(e) => handleSenderPhoneChange(e.target.value)}
                 placeholder="(414) 000-0000"
                 className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-xl font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Correo (opcional):</label>
+              <input
+                type="email"
+                value={sender.email}
+                onChange={(e) => setSender({ ...sender, email: e.target.value })}
+                placeholder="correo@ejemplo.com"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-xl"
               />
             </div>
 

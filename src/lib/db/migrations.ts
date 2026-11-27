@@ -183,9 +183,101 @@ function v2(db: Database.Database): void {
   `);
 }
 
+/** v3: correo opcional del remitente. */
+function v3(db: Database.Database): void {
+  db.exec("ALTER TABLE remitentes ADD COLUMN correo TEXT NOT NULL DEFAULT ''");
+}
+
+/**
+ * v4: carga histórica del Excel de los agentes. Tablas aparte: los envíos del
+ * sistema nuevo no se mezclan con los del Excel, que entra tal cual vino.
+ * `fila_json` guarda la fila original completa; el resto son los campos leídos.
+ */
+function v4(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE envios_historicos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      hoja TEXT NOT NULL,
+      fila INTEGER NOT NULL,
+      sucursal_id TEXT REFERENCES sucursales(id),
+      remitente_id INTEGER REFERENCES remitentes(id),
+      agente_original TEXT,
+      numero_caja TEXT,
+      guia TEXT,
+      paqueteria TEXT,
+      fecha_dejo TEXT,
+      fecha_salida TEXT,
+      fecha_llegada TEXT,
+      fecha_entrega TEXT,
+      entrega_texto TEXT,
+      estatus TEXT NOT NULL,
+      remitente_nombre TEXT,
+      remitente_telefono TEXT,
+      remitente_direccion TEXT,
+      remitente_ciudad_estado TEXT,
+      destinatario_nombre TEXT,
+      destinatario_telefono TEXT,
+      destinatario_direccion TEXT,
+      destinatario_ciudad TEXT,
+      destinatario_estado TEXT,
+      destinatario_cp TEXT,
+      contenido TEXT,
+      cantidad_cajas INTEGER,
+      medidas TEXT,
+      peso TEXT,
+      costo_envio_cents INTEGER,
+      sobrepeso_cents INTEGER,
+      venta_caja_cents INTEGER,
+      aseguranza_cents INTEGER,
+      total_cents INTEGER,
+      fila_json TEXT NOT NULL,
+      UNIQUE (hoja, fila)
+    );
+    CREATE INDEX ix_hist_sucursal ON envios_historicos(sucursal_id);
+    CREATE INDEX ix_hist_caja ON envios_historicos(numero_caja);
+    CREATE INDEX ix_hist_remitente ON envios_historicos(remitente_id);
+
+    CREATE TABLE historico_resumen (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      hoja TEXT NOT NULL,
+      fila INTEGER NOT NULL,
+      fila_json TEXT NOT NULL,
+      UNIQUE (hoja, fila)
+    );
+  `);
+}
+
+/**
+ * v5: números de caja apartados. Al abrir la captura se aparta el siguiente número de la
+ * sucursal para que el agente lo vea antes de guardar. Si no se usa, se salta y listo.
+ */
+function v5(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE folios_reservados (
+      token TEXT NOT NULL,
+      sucursal_id TEXT NOT NULL REFERENCES sucursales(id),
+      folio_num INTEGER NOT NULL,
+      creado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      PRIMARY KEY (sucursal_id, token)
+    );
+  `);
+}
+
+/** v6: el token de la pantalla queda en el envío; guardar dos veces con el mismo token no duplica. */
+function v6(db: Database.Database): void {
+  db.exec(`
+    ALTER TABLE envios ADD COLUMN folio_token TEXT;
+    CREATE UNIQUE INDEX ux_envios_token ON envios(sucursal_id, folio_token) WHERE folio_token IS NOT NULL;
+  `);
+}
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "esquema v2: sucursales, agentes, remitentes, envios, cajas, tarifas", up: v1 },
   { version: 2, name: "historial de escaneos de cajas", up: v2 },
+  { version: 3, name: "correo opcional del remitente", up: v3 },
+  { version: 4, name: "carga histórica: envios_historicos y resúmenes", up: v4 },
+  { version: 5, name: "números de caja apartados", up: v5 },
+  { version: 6, name: "token de pantalla en envios (guardado idempotente)", up: v6 },
 ];
 
 export interface MigrationResult {

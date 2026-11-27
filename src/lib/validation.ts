@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { PackageDetails, Shipment } from "@/types";
 import { fromCents, toCents } from "./money";
 import { phoneKey } from "./phone";
@@ -18,7 +19,11 @@ export interface ShipmentFields {
 export interface ShipmentInput extends ShipmentFields {
   sucursalId: string;
   agenteId?: string;
+  /** Identifica la pantalla que apartó el número de caja; ver reservarFolio. */
+  folioToken?: string;
 }
+
+export const folioTokenSchema = z.string().min(8).max(64);
 
 export type ValidationResult =
   | { ok: true; value: ShipmentFields }
@@ -83,11 +88,15 @@ export function validateShipmentInput(body: unknown): ValidationResult {
   const sender: Shipment["sender"] = {
     fullName: text(errors, "el nombre del remitente", s.fullName, { required: true }),
     phone: text(errors, "el teléfono del remitente", s.phone),
+    email: text(errors, "el correo del remitente", s.email) || undefined,
     address: text(errors, "la dirección del remitente", s.address),
     city: text(errors, "la ciudad del remitente", s.city),
     state: text(errors, "el estado del remitente", s.state),
     zip: text(errors, "el C.P. del remitente", s.zip),
   };
+  if (sender.email && !z.email().safeParse(sender.email).success) {
+    errors.push("El correo del remitente no es válido.");
+  }
 
   const deliveryType = r.deliveryType === "Oficina de Estafeta" ? "Oficina de Estafeta" : "Domicilio";
   const recipient: Shipment["recipient"] = {

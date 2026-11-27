@@ -5,7 +5,9 @@
  * Devuelve "" si no hay suficientes dígitos para identificar a alguien.
  */
 export function phoneKey(raw: string | null | undefined): string {
-  const digits = (raw ?? "").replace(/\D/g, "");
+  // Si vienen varios números ("414-335-3469/414-520-2977"), el primero es el principal.
+  const first = (raw ?? "").split(/[/;,]/)[0];
+  const digits = first.replace(/\D/g, "");
   if (digits.length < 7) return "";
   return digits.slice(-10);
 }

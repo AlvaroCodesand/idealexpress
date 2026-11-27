@@ -41,6 +41,14 @@ export function createShipment(db: Database.Database, input: ShipmentInput): Shi
       throw new ShipmentError("SUCURSAL_INVALIDA", "La sucursal no existe o no está activa.");
     }
 
+    // Reintento (por ejemplo, se perdió la respuesta de red): el mismo token devuelve el envío ya guardado.
+    if (input.folioToken) {
+      const previo = db
+        .prepare("SELECT documento_json, estatus, created_at FROM envios WHERE sucursal_id = ? AND folio_token = ?")
+        .get(sucursal.id, input.folioToken) as EnvioRow | undefined;
+      if (previo) return rowToShipment(previo);
+    }
+
     // El agente viene de la sesión; sin él (importaciones, pruebas) se usa el login de la sucursal.
     const agente = input.agenteId
       ? { id: input.agenteId }
@@ -48,9 +56,7 @@ export function createShipment(db: Database.Database, input: ShipmentInput): Shi
           .prepare("SELECT id FROM agentes WHERE sucursal_id = ? AND activo = 1 ORDER BY created_at, id LIMIT 1")
           .get(sucursal.id) as { id: string } | undefined);
 
-    const { ultimo_folio: folioNum } = db
-      .prepare("UPDATE sucursales SET ultimo_folio = ultimo_folio + 1 WHERE id = ? RETURNING ultimo_folio")
-      .get(sucursal.id) as { ultimo_folio: number };
+    const folioNum = tomarFolio(db, sucursal.id, input.folioToken);
 
     const remitenteId = upsertRemitente(db, input.sender, input.recipient);
 
@@ -88,7 +94,7 @@ export function createShipment(db: Database.Database, input: ShipmentInput): Shi
          asegurado, valor_declarado_cents,
          envio_cents, caja_cents, aseguranza_cents, sobrepeso_cents, tv_cents,
          flete_cents, paleta_cents, descuento_cents, total_cents,
-         terminos_aceptados, terminos_aceptados_en, estatus, documento_json, created_at
+         terminos_aceptados, terminos_aceptados_en, estatus, documento_json, created_at, folio_token
        ) VALUES (
          @id, @sucursal_id, @agente_id, @folio_num, @remitente_id, @fecha,
          @remitente_nombre, @remitente_telefono,
@@ -97,7 +103,7 @@ export function createShipment(db: Database.Database, input: ShipmentInput): Shi
          @asegurado, @valor_declarado_cents,
          @envio_cents, @caja_cents, @aseguranza_cents, @sobrepeso_cents, @tv_cents,
          @flete_cents, @paleta_cents, @descuento_cents, @total_cents,
-         1, @terminos_aceptados_en, @estatus, @documento_json, @created_at
+         1, @terminos_aceptados_en, @estatus, @documento_json, @created_at, @folio_token
        )`
     ).run({
       id: shipment.id,
@@ -133,6 +139,7 @@ export function createShipment(db: Database.Database, input: ShipmentInput): Shi
       estatus: shipment.status,
       documento_json: JSON.stringify(shipment),
       created_at: createdAt,
+      folio_token: input.folioToken ?? null,
     });
 
     const insertCaja = db.prepare("INSERT INTO cajas (id, envio_id, secuencia) VALUES (?, ?, ?)");
@@ -178,6 +185,82 @@ export function getShipment(db: Database.Database, ref: string): Shipment | null
     }
   }
   return row ? rowToShipment(row) : null;
+}
+
+/** Reservas vivas por sucursal: más allá de esto se reasigna la más antigua. */
+const MAX_RESERVAS_POR_SUCURSAL = 10;
+
+/**
+ * Aparta el siguiente número de caja de la sucursal para que el agente lo vea antes de guardar.
+ * `token` identifica la pantalla abierta: si la recarga, recibe el mismo número y no gasta otro.
+ * Un número apartado que nunca se usa simplemente se salta.
+ */
+export function reservarFolio(
+  db: Database.Database,
+  sucursalId: string,
+  token: string
+): { codigo: string; prefijo: string; folio: number } | null {
+  return db
+    .transaction(() => {
+      const sucursal = db
+        .prepare("SELECT prefijo FROM sucursales WHERE id = ? AND activa = 1")
+        .get(sucursalId) as { prefijo: string } | undefined;
+      if (!sucursal) return null;
+
+      db.prepare("DELETE FROM folios_reservados WHERE creado_en < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')").run();
+      const ya = db
+        .prepare("SELECT folio_num FROM folios_reservados WHERE sucursal_id = ? AND token = ?")
+        .get(sucursalId, token) as { folio_num: number } | undefined;
+      let folio: number;
+      if (ya) {
+        folio = ya.folio_num;
+      } else {
+        const vivas = (
+          db.prepare("SELECT COUNT(*) AS c FROM folios_reservados WHERE sucursal_id = ?").get(sucursalId) as { c: number }
+        ).c;
+        if (vivas >= MAX_RESERVAS_POR_SUCURSAL) {
+          // Tope (evita quemar la numeración): se reasigna la reserva más antigua en vez de gastar otro número.
+          const vieja = db
+            .prepare("SELECT token, folio_num FROM folios_reservados WHERE sucursal_id = ? ORDER BY creado_en, rowid LIMIT 1")
+            .get(sucursalId) as { token: string; folio_num: number };
+          db.prepare(
+            "UPDATE folios_reservados SET token = ?, creado_en = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE sucursal_id = ? AND token = ?"
+          ).run(token, sucursalId, vieja.token);
+          folio = vieja.folio_num;
+        } else {
+          folio = (
+            db
+              .prepare("UPDATE sucursales SET ultimo_folio = ultimo_folio + 1 WHERE id = ? RETURNING ultimo_folio")
+              .get(sucursalId) as { ultimo_folio: number }
+          ).ultimo_folio;
+          db.prepare("INSERT INTO folios_reservados (token, sucursal_id, folio_num) VALUES (?, ?, ?)").run(
+            token,
+            sucursalId,
+            folio
+          );
+        }
+      }
+      return { codigo: formatFolio(sucursal.prefijo, folio), prefijo: sucursal.prefijo, folio };
+    })
+    .immediate();
+}
+
+/** Número del envío: el apartado por esa pantalla, o el siguiente si no hay reserva. */
+function tomarFolio(db: Database.Database, sucursalId: string, token?: string): number {
+  if (token) {
+    const apartado = db
+      .prepare("SELECT folio_num FROM folios_reservados WHERE sucursal_id = ? AND token = ?")
+      .get(sucursalId, token) as { folio_num: number } | undefined;
+    if (apartado) {
+      db.prepare("DELETE FROM folios_reservados WHERE sucursal_id = ? AND token = ?").run(sucursalId, token);
+      return apartado.folio_num;
+    }
+  }
+  return (
+    db
+      .prepare("UPDATE sucursales SET ultimo_folio = ultimo_folio + 1 WHERE id = ? RETURNING ultimo_folio")
+      .get(sucursalId) as { ultimo_folio: number }
+  ).ultimo_folio;
 }
 
 export function listShipments(

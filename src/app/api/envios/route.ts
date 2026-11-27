@@ -6,7 +6,7 @@ import {
   getShipmentFromDb,
 } from "@/lib/db";
 import { getSession, unauthorized } from "@/lib/auth";
-import { validateShipmentInput } from "@/lib/validation";
+import { folioTokenSchema, validateShipmentInput } from "@/lib/validation";
 
 // GET: Consultar un envío específico o buscar en el manifiesto general
 export async function GET(request: NextRequest) {
@@ -71,11 +71,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const folioToken = folioTokenSchema.safeParse((body as { folioToken?: unknown }).folioToken);
+
   try {
     const shipment = createShipmentInDb({
       ...parsed.value,
       sucursalId: session.sucursalId,
       agenteId: session.agenteId,
+      folioToken: folioToken.success ? folioToken.data : undefined,
     });
     return NextResponse.json({
       success: true,

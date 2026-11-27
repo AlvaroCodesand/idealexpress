@@ -19,6 +19,22 @@ describe("C. validación de la captura", () => {
     }
   });
 
+  describe("correo y teléfono del remitente (opcionales)", () => {
+    it("acepta al remitente sin teléfono ni correo", () => {
+      expect(errorsOf(validBody(withBlock("sender", { phone: "", email: "" })))).toEqual([]);
+    });
+
+    it("acepta un correo válido y lo conserva", () => {
+      const r = validateShipmentInput(validBody(withBlock("sender", { email: "ana@correo.com" })));
+      expect(r.ok && r.value.sender.email).toBe("ana@correo.com");
+    });
+
+    it("rechaza un correo mal escrito", () => {
+      const errors = errorsOf(validBody(withBlock("sender", { email: "ana@" })));
+      expect(errors.some((e) => /correo/.test(e))).toBe(true);
+    });
+  });
+
   describe("C2: campos obligatorios", () => {
     const cases: Array<[string, Record<string, unknown>, RegExp]> = [
       ["nombre del remitente", withBlock("sender", { fullName: "" }), /remitente/],
@@ -136,5 +152,12 @@ describe("C. validación de la captura", () => {
       expect(phoneKey("")).toBe("");
       expect(phoneKey(null)).toBe("");
     });
+  });
+});
+
+describe("phoneKey con varios números", () => {
+  it("usa el primero cuando vienen separados por / ; o ,", () => {
+    expect(phoneKey("414-335-3469/414-520-2977")).toBe("4143353469");
+    expect(phoneKey("(414) 335-3469, 414-520-2977")).toBe("4143353469");
   });
 });

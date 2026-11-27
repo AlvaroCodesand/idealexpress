@@ -143,9 +143,13 @@ describe("A. migración de esquema", () => {
     const v1 = openDatabase(file);
     runMigrations(v1, [MIGRATIONS[0]]);
     expect(v1.pragma("user_version", { simple: true })).toBe(1);
-    const { createShipment } = await import("@/lib/db/envios");
-    const { validInput } = await import("./helpers/fixtures");
-    createShipment(v1, validInput({ agentId: "AG-06" }));
+    // Un envío tal como lo guardaba la v1 (SQL directo: el código actual ya escribe columnas nuevas).
+    v1.prepare(
+      `INSERT INTO envios (id, sucursal_id, folio_num, fecha, remitente_nombre, destinatario_nombre,
+                           contenido, total_cents, documento_json, created_at)
+       VALUES ('e1', 'AG-06', 1, '2026-01-05', 'Ana', 'Beto', 'Ropa', 5000, '{}', '2026-01-05T10:00:00Z')`
+    ).run();
+    v1.prepare("INSERT INTO cajas (id, envio_id, secuencia) VALUES ('c1', 'e1', 1)").run();
     expect(v1.prepare("SELECT name FROM sqlite_master WHERE name = 'caja_eventos'").get()).toBeUndefined();
     v1.close();
 

@@ -10,6 +10,7 @@ interface RemitenteRow {
   nombre_norm: string;
   telefono: string;
   phone_key: string;
+  correo: string;
   direccion: string;
   ciudad: string;
   estado: string;
@@ -31,6 +32,7 @@ function rowToClient(r: RemitenteRow): Client {
     id: String(r.id),
     fullName: r.nombre,
     phone: r.telefono,
+    email: r.correo,
     street: r.direccion,
     city: r.ciudad,
     state: r.estado,
@@ -120,7 +122,8 @@ export function mergeLibreta(list: Recipient[], entry: Recipient): Recipient[] {
 export function upsertRemitente(
   db: Database.Database,
   sender: Shipment["sender"],
-  recipient: Shipment["recipient"]
+  recipient: Shipment["recipient"],
+  opts: { historico?: boolean; fecha?: string } = {}
 ): number {
   const key = phoneKey(sender.phone);
   const norm = normalizeName(sender.fullName);
@@ -141,12 +144,36 @@ export function upsertRemitente(
 
   const entry = toLibretaEntry(recipient);
 
+  if (existing && opts.historico) {
+    // Carga histórica: solo completa lo que falte. No pisa datos reales ni cambia "updated_at".
+    const actual = parseLibreta(existing.destinatarios_json);
+    const yaEsta = actual.some((r) =>
+      entry.phone ? phoneKey(r.phone) === phoneKey(entry.phone) : normalizeName(r.fullName) === normalizeName(entry.fullName)
+    );
+    const libreta = !yaEsta && actual.length < MAX_DESTINATARIOS_LIBRETA ? [...actual, entry] : actual;
+    db.prepare(
+      `UPDATE remitentes SET telefono = ?, phone_key = ?, correo = ?, direccion = ?, ciudad = ?,
+              estado = ?, cp = ?, destinatarios_json = ? WHERE id = ?`
+    ).run(
+      existing.telefono || sender.phone,
+      existing.phone_key || key,
+      existing.correo || sender.email || "",
+      existing.direccion || sender.address,
+      existing.ciudad || sender.city,
+      existing.estado || sender.state,
+      existing.cp || sender.zip,
+      JSON.stringify(libreta),
+      existing.id
+    );
+    return existing.id;
+  }
+
   if (existing) {
     const libreta = mergeLibreta(parseLibreta(existing.destinatarios_json), entry);
     db.prepare(
       `UPDATE remitentes SET
          nombre = ?, nombre_norm = ?,
-         telefono = ?, phone_key = ?,
+         telefono = ?, phone_key = ?, correo = ?,
          direccion = ?, ciudad = ?, estado = ?, cp = ?,
          destinatarios_json = ?,
          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
@@ -156,6 +183,7 @@ export function upsertRemitente(
       norm,
       sender.phone || existing.telefono,
       key || existing.phone_key,
+      sender.email || existing.correo,
       sender.address || existing.direccion,
       sender.city || existing.ciudad,
       sender.state || existing.estado,
@@ -169,19 +197,24 @@ export function upsertRemitente(
   const result = db
     .prepare(
       `INSERT INTO remitentes
-         (nombre, nombre_norm, telefono, phone_key, direccion, ciudad, estado, cp, destinatarios_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (nombre, nombre_norm, telefono, phone_key, correo, direccion, ciudad, estado, cp, destinatarios_json,
+          created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+               COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))`
     )
     .run(
       sender.fullName,
       norm,
       sender.phone,
       key,
+      sender.email ?? "",
       sender.address,
       sender.city,
       sender.state,
       sender.zip,
-      JSON.stringify([entry])
+      JSON.stringify([entry]),
+      opts.fecha ?? null,
+      opts.fecha ?? null
     );
   return Number(result.lastInsertRowid);
 }

@@ -36,6 +36,14 @@ describe("D. remitentes y libreta de destinatarios", () => {
     expect(count(t)).toBe(1);
   });
 
+  it("el correo se guarda, se sugiere en la búsqueda y no se borra si el siguiente envío no lo trae", () => {
+    const t = track(makeTestDb());
+    save(t, { email: "maria@correo.com" });
+    save(t, { email: "" });
+    expect(count(t)).toBe(1);
+    expect(searchClients(t.db, "Maria")[0].email).toBe("maria@correo.com");
+  });
+
   it("D6: el mismo nombre con o sin acentos y mayúsculas es la misma persona", () => {
     const t = track(makeTestDb());
     save(t, { fullName: "María Reyes" });

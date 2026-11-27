@@ -25,7 +25,7 @@ export default function ManifiestoEnviosPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/agentes")
+    fetch("/api/agentes?all=true")
       .then((res) => res.json())
       .then((json) => {
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {
@@ -89,6 +89,7 @@ export default function ManifiestoEnviosPage() {
       "Aseguranza (USD)",
       "Total (USD)",
       "Estatus",
+      "Origen",
     ];
 
     const rows = shipments.map((s) => [
@@ -115,6 +116,7 @@ export default function ManifiestoEnviosPage() {
       s.packageDetails.insuranceCostUSD || 0,
       s.packageDetails.totalUSD,
       s.status,
+      s.historico ? "Carga histórica" : "Sistema",
     ]);
 
     const csvContent = "\uFEFF" + [csvRow(headers), ...rows.map((r) => csvRow(r))].join("\r\n");
@@ -217,6 +219,7 @@ export default function ManifiestoEnviosPage() {
         <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-stone-100">
           <span>
             Mostrando <strong>{shipments.length}</strong> caja(s) registradas en SQLite
+            {shipments.length >= 100 && " (máximo 100: escribe en el buscador para ver las demás)"}
           </span>
           <span className="font-mono text-xs text-[#3E5C10] flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#3E5C10]"></span>
@@ -260,6 +263,11 @@ export default function ManifiestoEnviosPage() {
                     <div className="border-2 border-black px-3.5 py-1 bg-amber-50 rounded-lg font-mono font-black text-lg text-black tracking-wider shadow-2xs">
                       {boxCode}
                     </div>
+                    {s.historico && (
+                      <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-stone-100 text-stone-700 border border-stone-300">
+                        Carga histórica
+                      </span>
+                    )}
 
                     <div>
                       <span className="font-mono text-xs font-bold text-slate-500 block">
@@ -292,7 +300,9 @@ export default function ManifiestoEnviosPage() {
                     </span>
                     <strong className="block text-sm text-slate-900">{s.sender.fullName}</strong>
                     <span className="text-slate-600 block">
-                      Tel: {s.sender.phone} · {s.sender.city}, {s.sender.state}
+                      Tel: {s.sender.phone || "—"}
+                      {[s.sender.city, s.sender.state].filter(Boolean).length > 0 &&
+                        ` · ${[s.sender.city, s.sender.state].filter(Boolean).join(", ")}`}
                     </span>
                   </div>
 
@@ -303,7 +313,8 @@ export default function ManifiestoEnviosPage() {
                     </span>
                     <strong className="block text-sm text-slate-900">{s.recipient.fullName}</strong>
                     <span className="text-slate-600 block">
-                      {s.recipient.city}, {s.recipient.state} · Tel: {s.recipient.phone}
+                      {[s.recipient.city, s.recipient.state].filter(Boolean).join(", ") || "—"} · Tel:{" "}
+                      {s.recipient.phone || "—"}
                     </span>
                     <span className="text-xs text-slate-500 block truncate">
                       {s.recipient.address}{s.recipient.colonia ? `, Col. ${s.recipient.colonia}` : ""}
@@ -316,14 +327,18 @@ export default function ManifiestoEnviosPage() {
                       Detalles del Bulto:
                     </span>
                     <strong className="block text-sm font-mono text-[#0E283F]">
-                      {s.packageDetails.weightLbs} lbs · {s.packageDetails.boxSize}&quot;
+                      {s.historico
+                        ? `${s.historico.peso ?? "—"} · ${s.packageDetails.boxSize || "—"}`
+                        : `${s.packageDetails.weightLbs} lbs · ${s.packageDetails.boxSize}"`}
                     </strong>
                     <span className="text-xs text-slate-600 block truncate">
                       {s.packageDetails.declaredContent}
                     </span>
                     {s.packageDetails.hasInsurance && (
                       <span className="text-xs font-bold text-[#3E5C10] block">
-                        ✓ Con Aseguranza al 5%
+                        {s.historico
+                          ? `✓ Con aseguranza ($${s.packageDetails.insuranceCostUSD.toFixed(2)})`
+                          : "✓ Con Aseguranza al 5%"}
                       </span>
                     )}
                   </div>
@@ -332,9 +347,14 @@ export default function ManifiestoEnviosPage() {
                 {/* Fila 3: Botones de Acción */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-100">
                   <div className="text-xs text-slate-500 font-mono">
-                    ID Interno: {s.id}
+                    {s.historico
+                      ? `Excel: ${s.historico.hoja} · fila ${s.historico.fila}` +
+                        (s.historico.agenteOriginal ? ` · Agente: ${s.historico.agenteOriginal}` : "") +
+                        (s.historico.entrega ? ` · Entrega: ${s.historico.entrega}` : "")
+                      : `ID Interno: ${s.id}`}
                   </div>
 
+                  {!s.historico && (
                   <div className="flex flex-wrap items-center gap-2">
                     {/* Botón WhatsApp al cliente */}
                     <a
@@ -359,6 +379,7 @@ export default function ManifiestoEnviosPage() {
                       <ExternalLink size={12} className="opacity-70 ml-0.5" />
                     </Link>
                   </div>
+                  )}
                 </div>
               </div>
             );

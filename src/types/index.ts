@@ -32,6 +32,7 @@ export interface Client {
   id: string;
   fullName: string;
   phone: string;
+  email?: string;
   street: string;
   city: string;
   state: string;
@@ -74,6 +75,7 @@ export interface Shipment {
   sender: {
     fullName: string;
     phone: string;
+    email?: string;
     address: string;
     city: string;
     state: string;
@@ -107,6 +109,14 @@ export interface Shipment {
   /** Cajas del recibo; cada una tiene su propio código y QR. */
   boxCount?: number;
   boxes?: ShipmentBox[];
+  /** Solo en los envíos de la carga histórica (Excel): de dónde vienen. */
+  historico?: {
+    hoja: string;
+    fila: number;
+    agenteOriginal: string | null;
+    entrega: string | null;
+    peso: string | null;
+  };
 }
 
 export interface TariffConfig {
