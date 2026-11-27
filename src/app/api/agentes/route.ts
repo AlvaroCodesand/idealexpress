@@ -9,7 +9,24 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const onlyActive = searchParams.get("all") !== "true";
 
-    const agents = getAllAgentsFromDb(onlyActive);
+    // `all=true` es para los menús de sucursal (login y filtros): incluye las que no salen en el
+    // directorio público, así que solo se devuelve lo que un menú necesita, sin contacto ni domicilio.
+    const agents = onlyActive
+      ? getAllAgentsFromDb(true)
+      : getAllAgentsFromDb(false).map((a) => ({
+          id: a.id,
+          pin: "",
+          storeName: a.storeName,
+          contactName: "",
+          address: "",
+          city: a.city,
+          state: a.state,
+          zip: "",
+          phone: "",
+          hours: "",
+          lat: 0,
+          lng: 0,
+        }));
 
     return NextResponse.json({
       success: true,
@@ -53,11 +70,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Un agentId o PIN enorme solo puede ser un abuso: se rechaza antes de registrarlo o contarlo.
+  if (agentId.length > 64 || pin.length > 128) {
+    return NextResponse.json({ success: false, error: "Credenciales inválidas" }, { status: 400 });
+  }
+
   try {
     const limiter = getLoginLimiter();
     const key = `${clientIp(request)}|${agentId}`;
     const lock = limiter.check(key);
     if (lock.blocked) {
+      console.warn(JSON.stringify({ evento: "login_bloqueado", agente: agentId, ip: clientIp(request) }));
       const minutes = Math.ceil(lock.retryAfterSec / 60);
       return NextResponse.json(
         { success: false, error: `Demasiados intentos. Intenta de nuevo en ${minutes} min.` },
@@ -68,12 +91,14 @@ export async function POST(request: NextRequest) {
     const auth = authenticateAgentInDb(agentId, pin);
     if (!auth) {
       limiter.fail(key);
+      console.warn(JSON.stringify({ evento: "login_fallido", agente: agentId, ip: clientIp(request) }));
       return NextResponse.json(
         { success: false, error: "Clave de acceso (PIN) incorrecta" },
         { status: 401 }
       );
     }
     limiter.reset(key);
+    console.info(JSON.stringify({ evento: "login_ok", agente: auth.agenteId, ip: clientIp(request) }));
 
     const response = NextResponse.json({
       success: true,

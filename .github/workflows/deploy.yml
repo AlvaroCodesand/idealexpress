@@ -35,6 +35,10 @@ jobs:
       - name: Tests
         run: npm test
 
+      # Solo dependencias de producción y solo vulnerabilidades altas o críticas.
+      - name: Audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
+
   deploy:
     needs: test
     runs-on: ubuntu-latest

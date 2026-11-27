@@ -246,6 +246,22 @@ describe("captura con sesión", () => {
     expect(filtered.data).toHaveLength(1);
   });
 
+  it("all=true sirve para los menús: incluye tiendas ocultas pero sin contacto, domicilio ni teléfono", async () => {
+    const publico = await json(await routes.agentes.GET(req("GET", "/api/agentes")));
+    const menu = await json(await routes.agentes.GET(req("GET", "/api/agentes?all=true")));
+    const oculta = (lista: Record<string, any>) => (lista.data as { id: string }[]).find((a) => a.id === "AG-16");  // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(oculta(publico)).toBeUndefined();
+    expect(oculta(menu)).toMatchObject({ storeName: "La Tiendita", phone: "", address: "", contactName: "", hours: "" });
+    for (const a of menu.data) expect(a).toMatchObject({ phone: "", address: "", pin: "" });
+  });
+
+  it("un agentId o PIN enorme se rechaza con 400 antes de registrarlo", async () => {
+    const res = await routes.agentes.POST(
+      req("POST", "/api/agentes", { body: { agentId: "A".repeat(5000), pin: "x" } })
+    );
+    expect(res.status).toBe(400);
+  });
+
   it("el historial sugiere remitentes y destinatarios previos", async () => {
     const cookie = await sessionCookie();
     await routes.envios.POST(req("POST", "/api/envios", { cookie, body: validBody() }));
@@ -275,7 +291,7 @@ describe("cajas y escaneo del QR", () => {
     const envio = await crearEnvio(cookie, 2);
     for (const b of envio.boxes) {
       expect(b.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-      for (const secret of ["Reyes", "766", "Mineral", "Hidalgo", "Acámbaro"]) {
+      for (const secret of ["Reyes", "4147663746", "Mineral", "Hidalgo", "Acámbaro"]) {
         expect(b.id).not.toContain(secret);
       }
     }
