@@ -17,6 +17,17 @@ export class ShipmentError extends Error {
   }
 }
 
+/** Lo que el agente capturó (sin lo que agrega el sistema: número de caja y fecha). */
+function huella(
+  sender: Shipment["sender"],
+  recipient: Shipment["recipient"],
+  packageDetails: Shipment["packageDetails"],
+  boxCount: number | undefined
+): string {
+  const { boxNumber: _n, date: _d, ...paquete } = packageDetails; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return JSON.stringify([sender, recipient, paquete, boxCount]);
+}
+
 function todayInChicago(): string {
   return new Date().toLocaleDateString("es-MX", {
     timeZone: "America/Chicago",
@@ -41,12 +52,22 @@ export function createShipment(db: Database.Database, input: ShipmentInput): Shi
       throw new ShipmentError("SUCURSAL_INVALIDA", "La sucursal no existe o no está activa.");
     }
 
-    // Reintento (por ejemplo, se perdió la respuesta de red): el mismo token devuelve el envío ya guardado.
-    if (input.folioToken) {
+    // Reintento (se perdió la respuesta de red): mismo token y mismos datos = el envío ya guardado.
+    // Mismo token con OTROS datos (pestaña duplicada: el navegador copia el token) es otro envío:
+    // se guarda aparte, con su propio número y sin token.
+    let folioToken = input.folioToken;
+    if (folioToken) {
       const previo = db
         .prepare("SELECT documento_json, estatus, created_at FROM envios WHERE sucursal_id = ? AND folio_token = ?")
-        .get(sucursal.id, input.folioToken) as EnvioRow | undefined;
-      if (previo) return rowToShipment(previo);
+        .get(sucursal.id, folioToken) as EnvioRow | undefined;
+      if (previo) {
+        const guardado = rowToShipment(previo);
+        if (huella(guardado.sender, guardado.recipient, guardado.packageDetails, guardado.boxCount) ===
+            huella(input.sender, input.recipient, input.packageDetails, input.boxCount)) {
+          return guardado;
+        }
+        folioToken = undefined;
+      }
     }
 
     // El agente viene de la sesión; sin él (importaciones, pruebas) se usa el login de la sucursal.
@@ -56,7 +77,7 @@ export function createShipment(db: Database.Database, input: ShipmentInput): Shi
           .prepare("SELECT id FROM agentes WHERE sucursal_id = ? AND activo = 1 ORDER BY created_at, id LIMIT 1")
           .get(sucursal.id) as { id: string } | undefined);
 
-    const folioNum = tomarFolio(db, sucursal.id, input.folioToken);
+    const folioNum = tomarFolio(db, sucursal.id, folioToken);
 
     const remitenteId = upsertRemitente(db, input.sender, input.recipient);
 
@@ -139,7 +160,7 @@ export function createShipment(db: Database.Database, input: ShipmentInput): Shi
       estatus: shipment.status,
       documento_json: JSON.stringify(shipment),
       created_at: createdAt,
-      folio_token: input.folioToken ?? null,
+      folio_token: folioToken ?? null,
     });
 
     const insertCaja = db.prepare("INSERT INTO cajas (id, envio_id, secuencia) VALUES (?, ?, ?)");

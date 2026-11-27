@@ -1,7 +1,8 @@
+import { isValidPhoneNumber } from "libphonenumber-js/min";
+import * as postalCodes from "postal-codes-js";
 import { z } from "zod";
 import type { PackageDetails, Shipment } from "@/types";
 import { fromCents, toCents } from "./money";
-import { phoneKey } from "./phone";
 
 /** Datos del envío ya validados y normalizados (lo que manda el formulario). */
 export interface ShipmentFields {
@@ -73,6 +74,16 @@ function money(errors: string[], label: string, value: unknown, required = false
   }
 }
 
+/** Teléfono de EE.UU. o de México, o internacional con "+" (reglas de libphonenumber). */
+function telefonoValido(raw: string): boolean {
+  return isValidPhoneNumber(raw, "US") || isValidPhoneNumber(raw, "MX");
+}
+
+/** Código postal con el formato del país (postal-codes-js). */
+function cpValido(pais: "US" | "MX", cp: string): boolean {
+  return postalCodes.validate(pais, cp) === true;
+}
+
 /** Valida el cuerpo que manda el formulario de captura. Nunca lanza. */
 export function validateShipmentInput(body: unknown): ValidationResult {
   const errors: string[] = [];
@@ -111,8 +122,23 @@ export function validateShipmentInput(body: unknown): ValidationResult {
     zip: text(errors, "el C.P. del destinatario", r.zip),
     references: text(errors, "las referencias", r.references, { max: MAX_LONG }) || undefined,
   };
-  if (recipient.phone && !phoneKey(recipient.phone)) {
-    errors.push("El teléfono del destinatario debe tener al menos 7 dígitos.");
+  // El remitente está en EE.UU. y el destinatario en México; un teléfono puede ser de
+  // cualquiera de los dos países (o internacional con +código). Los opcionales solo se
+  // validan si traen algo.
+  if (sender.phone && !telefonoValido(sender.phone)) {
+    errors.push("El teléfono del remitente no es válido: usa 10 dígitos de EE.UU. o México, o +código de país.");
+  }
+  if (sender.zip && !cpValido("US", sender.zip)) {
+    errors.push("El C.P. del remitente no es válido: 5 dígitos de EE.UU. (o 5+4).");
+  }
+  if (recipient.phone && !telefonoValido(recipient.phone)) {
+    errors.push("El teléfono del destinatario no es válido: usa 10 dígitos de México o EE.UU., o +código de país.");
+  }
+  if (recipient.phone2 && !telefonoValido(recipient.phone2)) {
+    errors.push("El teléfono 2 del destinatario no es válido.");
+  }
+  if (recipient.zip && !cpValido("MX", recipient.zip)) {
+    errors.push("El C.P. del destinatario no es válido: 5 dígitos de México.");
   }
 
   const boxSize = text(errors, "las medidas de la caja", p.boxSize, { required: true });

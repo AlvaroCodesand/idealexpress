@@ -58,8 +58,8 @@ describe("C. validación de la captura", () => {
       expect(errorsOf(validBody(withBlock("packageDetails", { boxSize: "xx" }))).join()).toMatch(/medidas/);
     });
 
-    it("rechaza un teléfono de destinatario con menos de 7 dígitos", () => {
-      expect(errorsOf(validBody(withBlock("recipient", { phone: "123" }))).join()).toMatch(/7 dígitos/);
+    it("rechaza un teléfono de destinatario que no es un número real", () => {
+      expect(errorsOf(validBody(withBlock("recipient", { phone: "123" }))).join()).toMatch(/teléfono del destinatario no es válido/);
     });
 
     it("rechaza si falta la aceptación de términos y condiciones", () => {
@@ -159,5 +159,39 @@ describe("phoneKey con varios números", () => {
   it("usa el primero cuando vienen separados por / ; o ,", () => {
     expect(phoneKey("414-335-3469/414-520-2977")).toBe("4143353469");
     expect(phoneKey("(414) 335-3469, 414-520-2977")).toBe("4143353469");
+  });
+});
+
+describe("teléfonos y códigos postales (libphonenumber-js y postal-codes-js)", () => {
+  const ok = (over: Record<string, unknown>) => expect(errorsOf(validBody(over))).toEqual([]);
+  const falla = (over: Record<string, unknown>, patron: RegExp) =>
+    expect(errorsOf(validBody(over)).join()).toMatch(patron);
+
+  it("acepta teléfonos de EE.UU., de México e internacionales con +", () => {
+    ok(withBlock("sender", { phone: "(414) 766-3746" }));
+    ok(withBlock("recipient", { phone: "55 1234 5678" }));
+    ok(withBlock("recipient", { phone: "+502 3724 8206" }));
+  });
+
+  it("rechaza teléfonos que no existen en ningún país, también en los opcionales", () => {
+    falla(withBlock("sender", { phone: "414-76" }), /teléfono del remitente/);
+    falla(withBlock("recipient", { phone2: "999" }), /teléfono 2/);
+  });
+
+  it("C.P. del remitente: 5 dígitos de EE.UU. o ZIP+4", () => {
+    ok(withBlock("sender", { zip: "53204" }));
+    ok(withBlock("sender", { zip: "53204-1234" }));
+    falla(withBlock("sender", { zip: "5320" }), /C\.P\. del remitente/);
+  });
+
+  it("C.P. del destinatario: 5 dígitos de México, con su cero inicial", () => {
+    ok(withBlock("recipient", { zip: "07460" }));
+    falla(withBlock("recipient", { zip: "7460" }), /C\.P\. del destinatario/);
+    falla(withBlock("recipient", { zip: "123456" }), /C\.P\. del destinatario/);
+  });
+
+  it("los opcionales vacíos no se validan", () => {
+    ok(withBlock("sender", { phone: "", zip: "" }));
+    ok(withBlock("recipient", { phone2: "", zip: "" }));
   });
 });

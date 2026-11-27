@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { MAX_DESTINATARIOS_LIBRETA } from "@/constants/config";
 import { createShipment } from "@/lib/db/envios";
 import { searchClients } from "@/lib/db/remitentes";
 import { makeTestDb, validBody, validInput, withBlock, type TestDb } from "./helpers/fixtures";
@@ -117,17 +116,15 @@ describe("D. remitentes y libreta de destinatarios", () => {
     });
   });
 
-  it("D8: la libreta guarda solo los más recientes, hasta el máximo configurado", () => {
+  it("D8: la libreta guarda todos los destinatarios, el más reciente primero", () => {
     const t = track(makeTestDb());
-    const total = MAX_DESTINATARIOS_LIBRETA + 3;
+    const total = 12;
     for (let i = 1; i <= total; i++) {
-      save(t, {}, { fullName: `Destinatario ${i}`, phone: `417-000-${String(1000 + i)}` });
+      save(t, {}, { fullName: `Destinatario ${i}`, phone: `417-186-${String(3000 + i)}` });
     }
     const [client] = searchClients(t.db, "4147663746");
-    expect(client.recipients).toHaveLength(MAX_DESTINATARIOS_LIBRETA);
+    expect(client.recipients).toHaveLength(total);
     expect(client.recipients[0].fullName).toBe(`Destinatario ${total}`);
-    // Los que salieron de la libreta siguen en sus recibos.
-    expect(t.db.prepare("SELECT COUNT(*) AS c FROM envios").get()).toEqual({ c: total });
   });
 
   it("D9: dos capturas seguidas del mismo remitente no pierden destinatarios", () => {

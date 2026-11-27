@@ -48,6 +48,24 @@ describe("número de caja apartado antes de guardar", () => {
     expect((t.db.prepare("SELECT COUNT(*) AS c FROM envios").get() as { c: number }).c).toBe(1);
   });
 
+  it("pestaña duplicada: mismo token con OTRO cliente guarda un segundo envío con su propio número", () => {
+    t = makeTestDb();
+    reservarFolio(t.db, "AG-06", "token-compartido");
+    const a = guardar("token-compartido");
+    const otro = validInput({ agentId: "AG-06" });
+    const b = createShipment(t.db, {
+      ...otro,
+      recipient: { ...otro.recipient, fullName: "OTRO CLIENTE" },
+      folioToken: "token-compartido",
+    });
+    expect(b.id).not.toBe(a.id);
+    expect(b.folio).not.toBe(a.folio);
+    expect(b.recipient.fullName).toBe("OTRO CLIENTE");
+    expect((t.db.prepare("SELECT COUNT(*) AS c FROM envios").get() as { c: number }).c).toBe(2);
+    // Y un reintento real del segundo no lo duplica... ni le roba el envío al primero.
+    expect(guardar("token-compartido").id).toBe(a.id);
+  });
+
   it("la limpieza borra reservas de más de 7 días (formato de fecha correcto) y conserva las recientes", () => {
     t = makeTestDb();
     reservarFolio(t.db, "AG-06", "vieja-token");

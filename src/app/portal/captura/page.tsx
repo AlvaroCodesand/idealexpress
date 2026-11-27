@@ -70,22 +70,27 @@ function CapturaEnvioContent() {
   // 1. Control y Encabezado de la Forma (Llenado a Mano)
   const [customAgentName, setCustomAgentName] = useState<string | null>(null);
   const agentNameInput = customAgentName ?? activeAgent.storeName;
-  // El número de caja (prefijo de la sucursal + consecutivo) lo asigna el sistema al guardar.
+  // El número de caja (prefijo de la sucursal + consecutivo) se aparta al abrir la pantalla; ver abajo.
   const [boxCount, setBoxCount] = useState<string>("1");
   // Número de caja apartado para esta pantalla. El token en sessionStorage hace que recargar
   // la página reutilice el mismo número en vez de gastar otro.
   const [nextFolio, setNextFolio] = useState<string | null>(null);
   const folioToken = React.useRef<string>("");
   useEffect(() => {
+    // randomUUID solo existe con HTTPS o localhost; getRandomValues existe siempre.
+    const nuevoToken = () =>
+      typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
     let token = "";
     try {
       token = sessionStorage.getItem("ie_folio_token") ?? "";
       if (!token) {
-        token = crypto.randomUUID();
+        token = nuevoToken();
         sessionStorage.setItem("ie_folio_token", token);
       }
     } catch {
-      token = crypto.randomUUID();
+      token = nuevoToken();
     }
     folioToken.current = token;
     apiFetch("/api/envios/siguiente", {
@@ -420,6 +425,11 @@ function CapturaEnvioContent() {
 
       const json = await res.json();
       if (json.success && json.data) {
+        // Casi nunca pasa (pestaña duplicada, reserva vencida), pero si el número final no es el
+        // que se veía, el agente tiene que saberlo antes de marcar la caja.
+        if (nextFolio && json.data.folio && json.data.folio !== nextFolio) {
+          alert(`Atención: el número final de esta caja es ${json.data.folio}, no ${nextFolio}. Usa el del recibo impreso.`);
+        }
         try {
           sessionStorage.removeItem("ie_folio_token"); // el siguiente envío aparta un número nuevo
         } catch {
@@ -690,7 +700,8 @@ function CapturaEnvioContent() {
                         </span>
                         {cli.recipients.length > 0 && (
                           <span className="text-[10px] text-slate-500 block mt-0.5">
-                            Destinatarios en México: {cli.recipients.map((r) => r.fullName).join(", ")}
+                            Destinatarios en México: {cli.recipients.slice(0, 3).map((r) => r.fullName).join(", ")}
+                            {cli.recipients.length > 3 && ` y ${cli.recipients.length - 3} más`}
                           </span>
                         )}
                       </div>
@@ -818,7 +829,7 @@ function CapturaEnvioContent() {
                 <Sparkles size={14} className="text-[#7BA029]" />
                 <span>Destinatarios registrados de {selectedClient.fullName}:</span>
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 max-h-80 overflow-y-auto">
                 {selectedClient.recipients.map((rec) => {
                   const isSelected = recipient.fullName === rec.fullName;
                   return (

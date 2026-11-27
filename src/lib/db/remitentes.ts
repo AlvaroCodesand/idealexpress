@@ -1,6 +1,5 @@
 import type Database from "better-sqlite3";
 import type { Client, Recipient, Shipment } from "@/types";
-import { MAX_DESTINATARIOS_LIBRETA } from "@/constants/config";
 import { phoneKey } from "../phone";
 import { SAME_PERSON_THRESHOLD, escapeLike, nameSimilarity, normalizeName } from "../text";
 
@@ -111,7 +110,7 @@ export function mergeLibreta(list: Recipient[], entry: Recipient): Recipient[] {
   } else {
     next.unshift(entry);
   }
-  return next.slice(0, MAX_DESTINATARIOS_LIBRETA);
+  return next; // se guardan todos; el más reciente primero
 }
 
 /**
@@ -150,7 +149,7 @@ export function upsertRemitente(
     const yaEsta = actual.some((r) =>
       entry.phone ? phoneKey(r.phone) === phoneKey(entry.phone) : normalizeName(r.fullName) === normalizeName(entry.fullName)
     );
-    const libreta = !yaEsta && actual.length < MAX_DESTINATARIOS_LIBRETA ? [...actual, entry] : actual;
+    const libreta = yaEsta ? actual : [...actual, entry]; // se guardan todos
     db.prepare(
       `UPDATE remitentes SET telefono = ?, phone_key = ?, correo = ?, direccion = ?, ciudad = ?,
               estado = ?, cp = ?, destinatarios_json = ? WHERE id = ?`
