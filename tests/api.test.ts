@@ -209,7 +209,7 @@ describe("captura con sesión", () => {
     expect(res.status).toBe(200);
 
     const data = (await json(res)).data;
-    expect(data.folio).toBe("CM-1"); // prefijo de AG-01, no de AG-02
+    expect(data.folio).toBe("CM-20001"); // prefijo de AG-01, no de AG-02
     expect(data.agentId).toBe("AG-01");
     const row = globals.idealDb!
       .prepare("SELECT sucursal_id, agente_id FROM envios WHERE id = ?")
@@ -241,7 +241,7 @@ describe("captura con sesión", () => {
     await routes.envios.POST(req("POST", "/api/envios", { cookie: c2, body: validBody() }));
 
     const list = await json(await routes.envios.GET(req("GET", "/api/envios", { cookie: c2 })));
-    expect(list.data.map((s: { folio: string }) => s.folio).sort()).toEqual(["CM-1", "R-1"]);
+    expect(list.data.map((s: { folio: string }) => s.folio).sort()).toEqual(["CM-20001", "R-20001"]);
     const filtered = await json(await routes.envios.GET(req("GET", "/api/envios?agentId=AG-01", { cookie: c2 })));
     expect(filtered.data).toHaveLength(1);
   });
@@ -304,10 +304,10 @@ describe("cajas y escaneo del QR", () => {
 
     const first = await json(await routes.cajas.GET(req("GET", `/api/cajas/${segunda.id}`, { cookie }), cajaParams(segunda.id)));
     expect(first.success).toBe(true);
-    expect(first.data.codigo).toBe("CM-1-2");
+    expect(first.data.codigo).toBe("CM-20001-2");
     expect(first.data.secuencia).toBe(2);
     expect(first.data.totalCajas).toBe(3);
-    expect(first.data.hermanas.map((h: { codigo: string }) => h.codigo)).toEqual(["CM-1-1", "CM-1-2", "CM-1-3"]);
+    expect(first.data.hermanas.map((h: { codigo: string }) => h.codigo)).toEqual(["CM-20001-1", "CM-20001-2", "CM-20001-3"]);
     expect(first.data.shipment.recipient.fullName).toBe("José Daniel Reyes");
     expect(first.data.escaneos).toHaveLength(1);
     expect(first.data.escaneos[0].agente).toBe("Agente de prueba");

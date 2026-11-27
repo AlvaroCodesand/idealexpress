@@ -16,8 +16,8 @@ describe("C. guardar envíos", () => {
     const { db } = track(makeTestDb());
     const s = createShipment(db, validInput({ agentId: "AG-06" }));
 
-    expect(s.folio).toBe("BC-1");
-    expect(s.packageDetails.boxNumber).toBe("BC-1");
+    expect(s.folio).toBe("BC-20001");
+    expect(s.packageDetails.boxNumber).toBe("BC-20001");
     expect(s.agentName).toMatch(/BrewCity/);
     expect(s.status).toBe("Recibido en Tienda");
     expect(s.termsAccepted).toBe(true);
@@ -26,7 +26,7 @@ describe("C. guardar envíos", () => {
     const row = db.prepare("SELECT * FROM envios WHERE id = ?").get(s.id) as Record<string, unknown>;
     expect(row).toMatchObject({
       sucursal_id: "AG-06",
-      folio_num: 1,
+      folio_num: 20001,
       fecha: "26/11/2026",
       remitente_nombre: "María Reyes",
       destinatario_nombre: "José Daniel Reyes",
@@ -85,9 +85,9 @@ describe("C. guardar envíos", () => {
     createShipment(db, validInput({ agentId: "AG-06" })); // BC-1
     const s = createShipment(db, validInput({ agentId: "AG-06", cantidadCajas: 3 })); // BC-2
 
-    expect(s.folio).toBe("BC-2");
+    expect(s.folio).toBe("BC-20002");
     expect(s.boxCount).toBe(3);
-    expect(s.boxes?.map((b) => b.code)).toEqual(["BC-2-1", "BC-2-2", "BC-2-3"]);
+    expect(s.boxes?.map((b) => b.code)).toEqual(["BC-20002-1", "BC-20002-2", "BC-20002-3"]);
     expect(new Set(s.boxes?.map((b) => b.id)).size).toBe(3);
 
     const cajas = db.prepare("SELECT secuencia, guia, fecha_entrega FROM cajas WHERE envio_id = ? ORDER BY secuencia").all(s.id);
@@ -135,10 +135,10 @@ describe("consultar envíos", () => {
     const { db } = track(makeTestDb());
     const s = createShipment(db, validInput({ agentId: "AG-06", cantidadCajas: 2 }));
     expect(getShipment(db, s.id)?.id).toBe(s.id);
-    expect(getShipment(db, "BC-1")?.id).toBe(s.id);
-    expect(getShipment(db, "bc-1")?.id).toBe(s.id);
-    expect(getShipment(db, "BC-1-2")?.id).toBe(s.id);
-    expect(getShipment(db, "R-1")).toBeNull();
+    expect(getShipment(db, "BC-20001")?.id).toBe(s.id);
+    expect(getShipment(db, "bc-20001")?.id).toBe(s.id);
+    expect(getShipment(db, "BC-20001-2")?.id).toBe(s.id);
+    expect(getShipment(db, "R-20001")).toBeNull();
     expect(getShipment(db, "")).toBeNull();
     expect(getShipment(db, "no-existe")).toBeNull();
   });
@@ -185,8 +185,8 @@ describe("consultar envíos", () => {
         ...withBlock("recipient", { fullName: "Ana Soto", city: "Puerto Escondido", state: "Oaxaca" }),
       })
     );
-    expect(listShipments(db, "BC-1")).toHaveLength(1);
-    expect(listShipments(db, "r-1")).toHaveLength(1);
+    expect(listShipments(db, "BC-20001")).toHaveLength(1);
+    expect(listShipments(db, "r-20001")).toHaveLength(1);
     expect(listShipments(db, "beto")).toHaveLength(1);
     expect(listShipments(db, "ana soto")).toHaveLength(1);
     expect(listShipments(db, "escondido")).toHaveLength(1);
@@ -201,12 +201,12 @@ describe("consultar envíos", () => {
     for (let i = 0; i < 105; i++) createShipment(db, validInput({ agentId: "AG-06" }));
     const list = listShipments(db);
     expect(list).toHaveLength(100);
-    expect(list[0].folio).toBe("BC-105");
+    expect(list[0].folio).toBe("BC-20105");
   });
 
   it("un cuerpo completo del formulario pasa por la validación y se guarda de punta a punta", () => {
     const { db } = track(makeTestDb());
     const s = createShipment(db, validInput(validBody()));
-    expect(s.folio).toBe("BC-1");
+    expect(s.folio).toBe("BC-20001");
   });
 });

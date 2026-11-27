@@ -249,11 +249,7 @@ export function reservarFolio(
           ).run(token, sucursalId, vieja.token);
           folio = vieja.folio_num;
         } else {
-          folio = (
-            db
-              .prepare("UPDATE sucursales SET ultimo_folio = ultimo_folio + 1 WHERE id = ? RETURNING ultimo_folio")
-              .get(sucursalId) as { ultimo_folio: number }
-          ).ultimo_folio;
+          folio = avanzarContador(db, sucursalId);
           db.prepare("INSERT INTO folios_reservados (token, sucursal_id, folio_num) VALUES (?, ?, ?)").run(
             token,
             sucursalId,
@@ -264,6 +260,52 @@ export function reservarFolio(
       return { codigo: formatFolio(sucursal.prefijo, folio), prefijo: sucursal.prefijo, folio };
     })
     .immediate();
+}
+
+/** Letras y dígitos pegados, sin ceros a la izquierda del número: "BC-1157-1" → "BC11571". */
+const pegado = (codigo: string) =>
+  codigo
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .replace(/^([A-Z]*)0+(?=\d)/, "$1");
+
+/**
+ * Números que ocupa una caja del histórico, como los leería una persona:
+ * "DB-002" y "BB-046(36)" ocupan DB-2 y BB-46 (prefijo + primer número, sin ceros), y
+ * "BC11571" (caja 1 de BC-1157 escrita pegada) se reconoce comparando todo pegado.
+ */
+function clavesHistoricas(codigo: string): string[] {
+  const m = /^[^A-Z0-9]*([A-Z]*)\D*?0*(\d+)/.exec(codigo.toUpperCase());
+  return m ? [`${m[1]}${Number(m[2])}`, pegado(codigo)] : [pegado(codigo)];
+}
+
+/**
+ * Primer número de la serie del sistema nuevo en todas las sucursales. El número más alto del
+ * Excel histórico es 12793, así que la serie nueva (BC-20001, BC-20002, …) nunca se mezcla con
+ * la vieja y se distingue a simple vista.
+ */
+export const INICIO_SERIE = 20001;
+
+/**
+ * Siguiente número libre de la sucursal. Los envíos nuevos tienen su propia serie, pero nunca
+ * repiten un número de la carga histórica (si no, la misma caja se contaría dos veces): si el
+ * número ya existe en el histórico (con o sin guion, con ceros a la izquierda o como caja 1 de un
+ * envío escrita pegada; ver clavesHistoricas), se salta al siguiente. Con la serie desde
+ * INICIO_SERIE esto no debería pasar nunca: es la red de seguridad.
+ */
+function avanzarContador(db: Database.Database, sucursalId: string): number {
+  const { prefijo, ultimo_folio } = db
+    .prepare("SELECT prefijo, ultimo_folio FROM sucursales WHERE id = ?")
+    .get(sucursalId) as { prefijo: string; ultimo_folio: number };
+  const historicos = new Set(
+    (db.prepare("SELECT numero_caja FROM envios_historicos").all() as { numero_caja: string }[]).flatMap((r) =>
+      clavesHistoricas(r.numero_caja)
+    )
+  );
+  let n = Math.max(ultimo_folio, INICIO_SERIE - 1) + 1;
+  while (historicos.has(`${prefijo}${n}`) || historicos.has(pegado(`${prefijo}-${n}-1`))) n++;
+  db.prepare("UPDATE sucursales SET ultimo_folio = ? WHERE id = ?").run(n, sucursalId);
+  return n;
 }
 
 /** Número del envío: el apartado por esa pantalla, o el siguiente si no hay reserva. */
@@ -277,11 +319,7 @@ function tomarFolio(db: Database.Database, sucursalId: string, token?: string): 
       return apartado.folio_num;
     }
   }
-  return (
-    db
-      .prepare("UPDATE sucursales SET ultimo_folio = ultimo_folio + 1 WHERE id = ? RETURNING ultimo_folio")
-      .get(sucursalId) as { ultimo_folio: number }
-  ).ultimo_folio;
+  return avanzarContador(db, sucursalId);
 }
 
 export function listShipments(

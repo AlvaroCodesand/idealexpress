@@ -1,6 +1,19 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createShipment, reservarFolio } from "@/lib/db/envios";
+import { importarHistorico } from "@/lib/historico/importar";
+import { parseHoja, type Fila } from "@/lib/historico/parse";
 import { makeTestDb, validInput, type TestDb } from "./helpers/fixtures";
+
+/** Carga al histórico cajas con estos números (solo importa la columna N. de Caja). */
+function historicoCon(numeros: string[]) {
+  const filas: Fila[] = numeros.map((n) => {
+    const f: Fila = Array(27).fill(null);
+    f[0] = "BREWS CITY";
+    f[1] = n;
+    return f;
+  });
+  importarHistorico(t!.db, [parseHoja("BREWS CITY", filas)], { aplicar: true });
+}
 
 let t: TestDb | undefined;
 afterEach(() => t?.cleanup());
@@ -99,7 +112,7 @@ describe("número de caja apartado antes de guardar", () => {
     for (let i = 0; i < 200; i++) reservarFolio(t.db, "AG-06", `token-abuso-${i}`);
     const contador = t.db.prepare("SELECT ultimo_folio AS n FROM sucursales WHERE id = 'AG-06'").get() as { n: number };
     const filas = t.db.prepare("SELECT COUNT(*) AS c FROM folios_reservados").get() as { c: number };
-    expect(contador.n).toBe(10);
+    expect(contador.n).toBe(20010);
     expect(filas.c).toBe(10);
     // Y el siguiente envío legítimo sigue recibiendo un número válido.
     expect(guardar().folio).toMatch(/^BC-\d+$/);
@@ -108,5 +121,40 @@ describe("número de caja apartado antes de guardar", () => {
   it("una sucursal que no existe devuelve null", () => {
     t = makeTestDb();
     expect(reservarFolio(t.db, "AG-999", "x-token-1")).toBeNull();
+  });
+
+  it("la serie del sistema nuevo arranca en 20001 en todas las sucursales, sin saltos", () => {
+    t = makeTestDb();
+    const bc = [1, 2, 3].map((i) => reservarFolio(t!.db, "AG-06", `s-${i}`)!.codigo);
+    expect(bc).toEqual(["BC-20001", "BC-20002", "BC-20003"]);
+    expect(reservarFolio(t.db, "AG-19", "s-db")!.codigo).toBe("DB-20001");
+  });
+
+  describe("red de seguridad: nunca repite un número del histórico", () => {
+    it("un número que ya existe en el histórico se salta", () => {
+      t = makeTestDb();
+      historicoCon(["BC-20002", "BC-20003", "BC-20005"]);
+      const numeros = [1, 2, 3, 4].map((i) => reservarFolio(t!.db, "AG-06", `p-${i}`)!.codigo);
+      expect(numeros).toEqual(["BC-20001", "BC-20004", "BC-20006", "BC-20007"]);
+    });
+
+    it("también al guardar sin reserva", () => {
+      t = makeTestDb();
+      historicoCon(["BC-20001", "BC-20002"]);
+      expect(guardar().folio).toBe("BC-20003");
+    });
+
+    it("reconoce el número sin guion, con ceros, con texto pegado o como caja 1 (BC200031)", () => {
+      t = makeTestDb();
+      historicoCon(["BC20002", "BC200031", "BC-020004", "BC-20005(36)"]);
+      const numeros = [1, 2].map((i) => reservarFolio(t!.db, "AG-06", `v-${i}`)!.codigo);
+      expect(numeros).toEqual(["BC-20001", "BC-20006"]);
+    });
+
+    it("un número histórico de otra tienda con otro prefijo no estorba", () => {
+      t = makeTestDb();
+      historicoCon(["R-20001", "DB-20001"]);
+      expect(reservarFolio(t.db, "AG-06", "x")!.codigo).toBe("BC-20001");
+    });
   });
 });

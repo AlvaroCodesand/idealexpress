@@ -17,10 +17,10 @@ function track(t: TestDb): TestDb {
 }
 
 describe("B. folios por sucursal", () => {
-  it("B1: 20 envíos en una sucursal llevan los folios 1 a 20, sin huecos", () => {
+  it("B1: 20 envíos en una sucursal llevan folios consecutivos desde 20001, sin huecos", () => {
     const { db } = track(makeTestDb());
     const folios = Array.from({ length: 20 }, () => createShipment(db, validInput({ agentId: "AG-06" })).folio);
-    expect(folios).toEqual(Array.from({ length: 20 }, (_, i) => `BC-${i + 1}`));
+    expect(folios).toEqual(Array.from({ length: 20 }, (_, i) => `BC-${20001 + i}`));
   });
 
   it("B2: cada sucursal lleva su propia secuencia", () => {
@@ -29,8 +29,8 @@ describe("B. folios por sucursal", () => {
     const b1 = createShipment(db, validInput({ agentId: "AG-02" })); // R
     const a2 = createShipment(db, validInput({ agentId: "AG-06" }));
     const b2 = createShipment(db, validInput({ agentId: "AG-02" }));
-    expect([a1.folio, a2.folio]).toEqual(["BC-1", "BC-2"]);
-    expect([b1.folio, b2.folio]).toEqual(["R-1", "R-2"]);
+    expect([a1.folio, a2.folio]).toEqual(["BC-20001", "BC-20002"]);
+    expect([b1.folio, b2.folio]).toEqual(["R-20001", "R-20002"]);
   });
 
   it("B4: la base rechaza un folio repetido en la misma sucursal", () => {
@@ -41,7 +41,7 @@ describe("B. folios por sucursal", () => {
         .prepare(
           `INSERT INTO envios (id, sucursal_id, folio_num, fecha, remitente_nombre, destinatario_nombre,
              contenido, total_cents, documento_json, created_at)
-           VALUES ('otro', 'AG-06', 1, 'x', 'a', 'b', 'c', 100, '{}', 'x')`
+           VALUES ('otro', 'AG-06', 20001, 'x', 'a', 'b', 'c', 100, '{}', 'x')`
         )
         .run()
     ).toThrow(/UNIQUE/);
@@ -58,7 +58,7 @@ describe("B. folios por sucursal", () => {
     expect(db.prepare("SELECT COUNT(*) AS c FROM envios").get()).toEqual({ c: 0 });
 
     // El siguiente envío correcto sigue en el folio 1.
-    expect(createShipment(db, input).folio).toBe("BC-1");
+    expect(createShipment(db, input).folio).toBe("BC-20001");
   });
 
   it("B8: guardar con un id repetido falla y no sobrescribe el envío original", () => {
@@ -88,13 +88,13 @@ describe("B. folios por sucursal", () => {
     const { openAndMigrate } = await import("@/lib/db/connection");
     const reopened = openAndMigrate(t.file);
     cleanups.push(() => reopened.close());
-    expect(createShipment(reopened, validInput({ agentId: "AG-06" })).folio).toBe("BC-3");
+    expect(createShipment(reopened, validInput({ agentId: "AG-06" })).folio).toBe("BC-20003");
   });
 
-  it("B7: una sucursal nueva arranca en 1 y no se puede repetir un prefijo", () => {
+  it("B7: una sucursal nueva arranca en 20001 y no se puede repetir un prefijo", () => {
     const { db } = track(makeTestDb());
     db.prepare("INSERT INTO sucursales (id, nombre, prefijo, tipo) VALUES ('AG-21', 'Nueva', 'NU', 'externo')").run();
-    expect(createShipment(db, validInput({ agentId: "AG-21" })).folio).toBe("NU-1");
+    expect(createShipment(db, validInput({ agentId: "AG-21" })).folio).toBe("NU-20001");
     expect(() =>
       db.prepare("INSERT INTO sucursales (id, nombre, prefijo, tipo) VALUES ('AG-22', 'Otra', 'NU', 'externo')").run()
     ).toThrow(/UNIQUE/);
@@ -138,7 +138,7 @@ describe("B. folios por sucursal", () => {
         }>
       ).map((r) => r.folio_num);
       expect(folios).toHaveLength(3 * PER_WORKER);
-      expect(folios).toEqual(Array.from({ length: 3 * PER_WORKER }, (_, i) => i + 1));
+      expect(folios).toEqual(Array.from({ length: 3 * PER_WORKER }, (_, i) => 20001 + i));
     }
   });
 });
