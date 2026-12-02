@@ -11,6 +11,7 @@ const fontDisplay = Archivo({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["600", "700", "800", "900"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 

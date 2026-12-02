@@ -71,10 +71,10 @@ export const DeliverySection: React.FC = () => {
           <div className="pt-1">
             <Link
               href="/agentes"
-              className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] font-bold rounded-xl transition active:scale-95 text-sm sm:text-base"
+              className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] font-bold rounded-xl transition active:scale-95 text-sm sm:text-base"
             >
               <span>Envía tu paquete</span>
-              <ArrowRight size={18} className="stroke-[2.5]" />
+              <ArrowRight size={18} className="stroke-[2.5] transition-transform duration-150 group-hover:translate-x-1 group-focus-visible:translate-x-1" />
             </Link>
           </div>
         </div>

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, HeartHandshake } from "lucide-react";
 import { getAllAgentsFromDb } from "@/lib/db";
+import { CountUp } from "@/components/common/CountUp";
 
 export const AboutSection: React.FC = () => {
   // Las mismas tiendas que muestra el mapa de /agentes (activas y visibles en el directorio).
@@ -46,11 +47,11 @@ export const AboutSection: React.FC = () => {
           {/* Cifras: fuera de la foto, grandes y en verde */}
           <div className="grid grid-cols-2 gap-6 py-1 border-y border-[#E8E1D5]">
             <div className="py-3">
-              <strong className="block font-display text-4xl lg:text-[2.75rem] font-extrabold text-[#3E5C10] tracking-tight">10+</strong>
+              <strong className="block font-display text-4xl lg:text-[2.75rem] font-extrabold text-[#3E5C10] tracking-tight tabular-nums"><CountUp value={10} suffix="+" /></strong>
               <span className="block text-xs sm:text-sm text-slate-600 mt-1">años en Wisconsin</span>
             </div>
             <div className="py-3">
-              <strong className="block font-display text-4xl lg:text-[2.75rem] font-extrabold text-[#3E5C10] tracking-tight">{totalTiendas}</strong>
+              <strong className="block font-display text-4xl lg:text-[2.75rem] font-extrabold text-[#3E5C10] tracking-tight tabular-nums"><CountUp value={totalTiendas} /></strong>
               <span className="block text-xs sm:text-sm text-slate-600 mt-1">tiendas en Wisconsin</span>
             </div>
           </div>
@@ -66,10 +67,10 @@ export const AboutSection: React.FC = () => {
           <div className="pt-2">
             <Link
               href="/agentes"
-              className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#0E283F] hover:bg-[#183D61] text-white font-bold rounded-xl transition active:scale-95 text-sm sm:text-base"
+              className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#0E283F] hover:bg-[#183D61] text-white font-bold rounded-xl transition active:scale-95 text-sm sm:text-base"
             >
               <span>Envía tu paquete</span>
-              <ArrowRight size={18} className="stroke-[2.5] text-[#8FB838]" />
+              <ArrowRight size={18} className="stroke-[2.5] text-[#8FB838] transition-transform duration-150 group-hover:translate-x-1 group-focus-visible:translate-x-1" />
             </Link>
           </div>
         </div>
