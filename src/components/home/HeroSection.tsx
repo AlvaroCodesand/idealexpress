@@ -43,7 +43,7 @@ export const HeroSection: React.FC = () => {
             Tus envíos a México, seguros y de familia a familia.
           </h1>
           <p className="text-base sm:text-lg text-slate-200 leading-relaxed text-pretty font-normal">
-            Más de 10 años conectando hogares. Entrega tu caja en la tienda más cercana en Wisconsin; nosotros la llevamos con total cuidado hasta el domicilio de tu familia en México.
+            Entrega tu caja en la tienda más cercana en Wisconsin; nosotros la llevamos con total cuidado hasta el domicilio de tu familia en México.
           </p>
         </div>
 

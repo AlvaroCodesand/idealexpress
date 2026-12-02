@@ -1,9 +1,8 @@
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowRight, HeartHandshake } from "lucide-react";
 import { getAllAgentsFromDb } from "@/lib/db";
 import { CountUp } from "@/components/common/CountUp";
+import { FranjasLogo } from "@/components/common/FranjasLogo";
 
 export const AboutSection: React.FC = () => {
   // Las mismas tiendas que muestra el mapa de /agentes (activas y visibles en el directorio).
@@ -25,54 +24,41 @@ export const AboutSection: React.FC = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
         <div className="lg:ml-[50%] lg:pl-14 py-12 sm:py-16 lg:py-14 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#8FB838]/15 border border-[#8FB838]/30 text-[#0E283F] font-mono text-xs font-semibold">
-            <HeartHandshake size={14} className="text-[#3E5C10]" />
-            <span>Sobre nosotros · De familia a familia</span>
-          </div>
+          <FranjasLogo />
 
           {/* TEXTO PROPUESTO por Codesand con lo que contó Toño en las reuniones; Toño lo valida antes de publicar. */}
           <div className="space-y-3">
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.5rem] font-bold text-[#0E283F] tracking-tight leading-[1.15] text-balance">
-              Más de 10 años en Wisconsin uniendo familias con México.
+            <h2 className="font-display italic text-3xl sm:text-4xl lg:text-[2.5rem] font-black text-[#0E283F] tracking-[-0.015em] leading-[1.12] text-balance">
+              Uniendo familias de Wisconsin con México.
             </h2>
             <p className="text-base lg:text-[1.0625rem] text-slate-700 leading-relaxed text-pretty font-normal">
-              Somos una empresa familiar y trabajamos como una: un equipo pequeño que conoce a sus clientes, y muchos de ellos llevan años con nosotros. Por eso cada caja que recibimos la cuidamos como si fuera para nuestra propia familia.
+              Llevamos lo que más quieres a México. Recibimos tu caja cerca de casa y la cuidamos en cada paso del camino, como si fuera para nuestra propia familia.
             </p>
           </div>
 
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed text-pretty">
-            Dejas tu caja en la tienda de tu barrio. Nosotros la recogemos y la llevamos a nuestra bodega. Cruza la frontera por Laredo con nuestra empresa hermana y llega hasta la puerta de tu familia con Estafeta, FedEx o Paquetexpress.
-          </p>
-
-          {/* Cifras: fuera de la foto, grandes y en verde */}
-          <div className="grid grid-cols-2 gap-6 py-1 border-y border-[#E8E1D5]">
-            <div className="py-3">
-              <strong className="block font-display text-4xl lg:text-[2.75rem] font-extrabold text-[#3E5C10] tracking-tight tabular-nums"><CountUp value={10} suffix="+" /></strong>
-              <span className="block text-xs sm:text-sm text-slate-600 mt-1">años en Wisconsin</span>
-            </div>
-            <div className="py-3">
-              <strong className="block font-display text-4xl lg:text-[2.75rem] font-extrabold text-[#3E5C10] tracking-tight tabular-nums"><CountUp value={totalTiendas} /></strong>
-              <span className="block text-xs sm:text-sm text-slate-600 mt-1">tiendas en Wisconsin</span>
-            </div>
-          </div>
+          {/* Cifras: las protagonistas, grandes y en itálica */}
+          <dl className="grid grid-cols-3 gap-4 sm:gap-6 py-2 border-y border-[#E8E1D5]">
+            {[
+              { valor: <CountUp value={10} suffix="+" />, texto: "años en Wisconsin" },
+              { valor: <CountUp value={totalTiendas} />, texto: "tiendas en Wisconsin" },
+              { valor: <CountUp value={32} />, texto: "estados de México" },
+            ].map(({ valor, texto }) => (
+              <div key={texto} className="py-3 flex flex-col">
+                <dd className="order-first font-display italic text-4xl sm:text-5xl font-black text-[#3E5C10] tracking-[-0.02em] tabular-nums">{valor}</dd>
+                <dt className="text-sm text-slate-600 mt-1 leading-snug">{texto}</dt>
+              </div>
+            ))}
+          </dl>
 
           {/* El bumerán del logo (lo explicó Toño el 30 de noviembre) */}
-          <div className="border-l-2 border-[#7BA029] pl-4 space-y-1">
-            <p className="text-sm font-display font-bold text-[#0E283F]">¿Por qué un bumerán?</p>
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed text-pretty">
-              El símbolo de nuestro logo es un bumerán: lo que envías, regresa. Cada caja que sale de Wisconsin vuelve convertida en un abrazo para los tuyos.
+          <div className="flex items-center gap-4">
+            <Image src="/images/brand/bumeran.png" alt="" width={64} height={83} className="h-12 w-auto shrink-0" />
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed text-pretty">
+              <strong className="font-semibold text-[#0E283F]">Nuestro símbolo es un bumerán: lo que envías, regresa.</strong>{" "}
+              Cada caja que sale de Wisconsin vuelve convertida en un abrazo para los tuyos.
             </p>
           </div>
 
-          <div className="pt-2">
-            <Link
-              href="/agentes"
-              className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#0E283F] hover:bg-[#183D61] text-white font-bold rounded-xl transition active:scale-95 text-sm sm:text-base"
-            >
-              <span>Envía tu paquete</span>
-              <ArrowRight size={18} className="stroke-[2.5] text-[#8FB838] transition-transform duration-150 group-hover:translate-x-1 group-focus-visible:translate-x-1" />
-            </Link>
-          </div>
         </div>
       </div>
     </section>

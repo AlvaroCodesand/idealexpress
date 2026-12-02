@@ -2,30 +2,15 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Accordion } from "@/components/common/Accordion";
-import { ArrowRight, HelpCircle, Home, MapPin, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, HelpCircle } from "lucide-react";
+import { FranjasLogo } from "@/components/common/FranjasLogo";
 
 /**
  * Final de la historia: la caja llega a la casa en México.
  * Espejo de "Sobre nosotros": allá la foto va a la izquierda sobre crema; aquí a la derecha sobre azul.
  */
 export const DeliverySection: React.FC = () => {
-  const puntos = [
-    {
-      icon: ShieldCheck,
-      title: "Cruce por Laredo",
-      desc: "Nuestra empresa hermana en Laredo se encarga del cruce de tu caja.",
-    },
-    {
-      icon: Home,
-      title: "Sin trámites al recibir",
-      desc: "Tu familia solo abre la puerta: no paga trámites ni aduana al recibir.",
-    },
-    {
-      icon: Truck,
-      title: "Hasta la puerta",
-      desc: "En México la entregan Estafeta, FedEx o Paquetexpress en el domicilio de tu familia.",
-    },
-  ];
+  const paqueterias = ["Estafeta", "FedEx", "Paquetexpress"];
 
   return (
     <section className="relative bg-[#0E283F] text-white">
@@ -41,39 +26,34 @@ export const DeliverySection: React.FC = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
-        <div className="lg:mr-[50%] lg:pr-14 py-12 sm:py-16 lg:py-20 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-xs font-semibold">
-            <MapPin size={14} className="text-[#8FB838]" />
-            <span>Entrega en todo México</span>
-          </div>
+        <div className="lg:mr-[50%] lg:pr-14 py-12 sm:py-16 lg:py-24 space-y-6">
+          <FranjasLogo />
 
-          <div className="space-y-3">
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.5rem] font-bold tracking-tight leading-[1.15] text-balance">
-              Tu caja llega hasta las manos de tu familia.
+          <div className="space-y-4">
+            <h2 className="font-display italic text-3xl sm:text-4xl lg:text-[2.5rem] font-black tracking-[-0.015em] leading-[1.12] text-balance">
+              Tu familia solo tiene que abrir la puerta.
             </h2>
-            <p className="text-base lg:text-[1.0625rem] text-slate-200 leading-relaxed text-pretty">
-              Desde la tienda de tu barrio hasta la puerta de su casa, nosotros nos encargamos de todo el camino.
-            </p>
           </div>
 
-          <ul className="space-y-4 py-5 border-y border-white/10">
-            {puntos.map(({ icon: Icon, title, desc }) => (
-              <li key={title} className="flex items-start gap-3">
-                <Icon size={20} className="text-[#8FB838] shrink-0 mt-0.5" />
-                <div>
-                  <strong className="block font-semibold">{title}</strong>
-                  <span className="text-sm text-slate-300">{desc}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {/* Las paqueterías en texto, no con sus logos: usar logos de otras empresas requiere su permiso */}
+          <p className="py-5 border-y border-white/10 text-sm text-slate-300">
+            <span className="block mb-2">Entregan en México:</span>
+            <span className="font-display italic font-black text-lg sm:text-2xl text-white tracking-[-0.01em]">
+              {paqueterias.map((nombre, i) => (
+                <React.Fragment key={nombre}>
+                  {i > 0 && <span aria-hidden="true" className="mx-2 sm:mx-2.5 text-[#8FB838]">·</span>}
+                  {nombre}
+                </React.Fragment>
+              ))}
+            </span>
+          </p>
 
           <div className="pt-1">
             <Link
               href="/agentes"
-              className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] font-bold rounded-xl transition active:scale-95 text-sm sm:text-base"
+              className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] font-bold rounded-xl transition-colors duration-150 active:scale-95 text-sm sm:text-base"
             >
-              <span>Envía tu paquete</span>
+              <span>Ve tu tienda más cercana</span>
               <ArrowRight size={18} className="stroke-[2.5] transition-transform duration-150 group-hover:translate-x-1 group-focus-visible:translate-x-1" />
             </Link>
           </div>
