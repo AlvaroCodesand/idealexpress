@@ -30,11 +30,11 @@ export const Footer: React.FC = () => {
               />
             </div>
             <p className="text-xs text-slate-400 leading-relaxed mb-4">
-              Más de 10 años conectando familias en Wisconsin con sus seres queridos en todo México. Envíos seguros, directos y con trato familiar de confianza.
+              Más de 10 años conectando familias en Wisconsin con sus seres queridos en todo México. Envíos seguros y con trato familiar de confianza.
             </p>
             <div className="flex items-center gap-2 text-xs text-[#8FB838] font-medium">
               <ShieldCheck size={16} />
-              <span>Cruce aduanal seguro en Texas y entrega garantizada</span>
+              <span>De Wisconsin hasta la puerta de tu familia en México</span>
             </div>
           </div>
 

@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     template: "%s | Ideal Express",
   },
   description:
-    "Más de 10 años enviando encomiendas y paquetería familiar desde Wisconsin a todo México. Entrega tu caja en la tienda hispana de tu barrio y la llevamos hasta el domicilio de tu familia.",
+    "Más de 10 años enviando encomiendas y paquetería familiar desde Wisconsin a todo México. Entrega tu caja en la tienda más cercana y la llevamos hasta el domicilio de tu familia.",
   keywords: [
     "envíos a México desde Wisconsin",
     "paquetería a México en Wisconsin",
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Ideal Express | Envíos y Paquetería a todo México desde Wisconsin",
     description:
-      "Más de 10 años conectando familias en Wisconsin con todo México. Entrega tu caja en la tienda hispana de tu barrio.",
+      "Más de 10 años conectando familias en Wisconsin con todo México. Entrega tu caja en la tienda más cercana.",
     url: "https://www.idealexpresswi.com",
     siteName: "Ideal Express",
     images: [

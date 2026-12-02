@@ -41,7 +41,7 @@ export const AboutSection: React.FC = () => {
           </div>
 
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed text-pretty">
-            Dejas tu caja en la tienda hispana de tu barrio. Nosotros la recogemos y la llevamos a nuestra bodega. Cruza la frontera por Laredo con nuestra empresa hermana y llega hasta la puerta de tu familia con Estafeta, FedEx o Paquetexpress.
+            Dejas tu caja en la tienda de tu barrio. Nosotros la recogemos y la llevamos a nuestra bodega. Cruza la frontera por Laredo con nuestra empresa hermana y llega hasta la puerta de tu familia con Estafeta, FedEx o Paquetexpress.
           </p>
 
           {/* Cifras: fuera de la foto, grandes y en verde */}

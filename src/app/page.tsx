@@ -8,7 +8,7 @@ import { DeliverySection, FaqSection } from "@/components/home/TrustSection";
 export const metadata: Metadata = {
   title: "Ideal Express | Envíos y Paquetería a todo México desde Wisconsin",
   description:
-    "Más de 10 años conectando familias en Wisconsin con todo México. Envíos seguros, directos y con trato de familia a familia.",
+    "Más de 10 años conectando familias en Wisconsin con todo México. Envíos seguros y con trato de familia a familia.",
   keywords: [
     "envíos a México desde Wisconsin",
     "paquetería a México en Wisconsin",
