@@ -82,6 +82,131 @@ body {
   }
 }
 
+/* Ruta de "Cómo funciona" (ProcessRoute.tsx). 3.6 s desde los 0.3 s: el camión aparece al 6 %, viaja
+   8-28 %, 36-56 % y 64-84 % (pausas entre medias),, y en la casa sube un corazón al 89-100 %. Los tiempos de llegada están
+   copiados en ProcessRoute.tsx (LLEGADAS). */
+@keyframes ruta-fill-x {
+  0%, 8% { clip-path: inset(0 100% 0 0); }
+  28%, 36% { clip-path: inset(0 66.667% 0 0); }
+  56%, 64% { clip-path: inset(0 33.333% 0 0); }
+  84%, 100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes ruta-fill-y {
+  0%, 8% { clip-path: inset(0 0 100% 0); }
+  28%, 36% { clip-path: inset(0 0 66.667% 0); }
+  56%, 64% { clip-path: inset(0 0 33.333% 0); }
+  84%, 100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes ruta-move-x {
+  0%, 8% { transform: translateX(0); }
+  28%, 36% { transform: translateX(33.333%); }
+  56%, 64% { transform: translateX(66.667%); }
+  84%, 100% { transform: translateX(100%); }
+}
+@keyframes ruta-move-y {
+  0%, 8% { transform: translateY(0); }
+  28%, 36% { transform: translateY(33.333%); }
+  56%, 64% { transform: translateY(66.667%); }
+  84%, 100% { transform: translateY(100%); }
+}
+/* El camioncito: aparece, se echa atrás al arrancar y se clava un poco al frenar; las ruedas giran solo al avanzar */
+@keyframes ruta-truck {
+  0% { opacity: 0; scale: 0.6; rotate: 0deg; }
+  6%, 8% { opacity: 1; scale: 1; rotate: 0deg; }
+  11% { rotate: -3deg; }
+  22% { rotate: 0deg; }
+  27% { rotate: 3deg; }
+  31%, 36% { rotate: 0deg; }
+  39% { rotate: -3deg; }
+  50% { rotate: 0deg; }
+  55% { rotate: 3deg; }
+  59%, 64% { rotate: 0deg; }
+  67% { rotate: -3deg; }
+  78% { rotate: 0deg; }
+  83% { rotate: 3deg; }
+  87%, 100% { rotate: 0deg; opacity: 1; scale: 1; }
+}
+@keyframes ruta-wheel {
+  0%, 8% { rotate: 0deg; }
+  28%, 36% { rotate: 720deg; }
+  56%, 64% { rotate: 1440deg; }
+  84%, 100% { rotate: 2160deg; }
+}
+@keyframes ruta-heart {
+  0%, 89% { opacity: 0; transform: translateY(0) scale(0.6); }
+  94% { opacity: 1; transform: translateY(-16px) scale(1); }
+  100% { opacity: 0; transform: translateY(-38px) scale(1); }
+}
+@keyframes ruta-ripple {
+  0% { opacity: 0.6; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+@keyframes ruta-pop {
+  0% { scale: 1; }
+  40% { scale: 1.06; }
+  100% { scale: 1; }
+}
+
+.ruta-base-x { background: repeating-linear-gradient(to right, #d9d1c3 0 6px, transparent 6px 12px); }
+.ruta-base-y { background: repeating-linear-gradient(to bottom, #d9d1c3 0 6px, transparent 6px 12px); }
+.ruta-fill-x { clip-path: inset(0 100% 0 0); }
+.ruta-fill-y { clip-path: inset(0 0 100% 0); }
+.ruta-truck,
+.ruta-heart { opacity: 0; }
+.ruta-truck { transform-origin: 50% 100%; }
+.ruta-wheel { transform-box: fill-box; transform-origin: center; }
+
+.ruta-run .ruta-fill-x,
+.ruta-run .ruta-fill-y,
+.ruta-run .ruta-move-x,
+.ruta-run .ruta-move-y {
+  animation-duration: 3.6s;
+  animation-delay: 0.3s;
+  animation-fill-mode: both;
+  /* Arranca con suavidad y frena largo en cada parada */
+  animation-timing-function: cubic-bezier(0.5, 0, 0.15, 1);
+}
+.ruta-run .ruta-fill-x { animation-name: ruta-fill-x; }
+.ruta-run .ruta-fill-y { animation-name: ruta-fill-y; }
+.ruta-run .ruta-move-x { animation-name: ruta-move-x; }
+.ruta-run .ruta-move-y { animation-name: ruta-move-y; }
+.ruta-run .ruta-truck { animation: ruta-truck 3.6s ease-out 0.3s both; }
+.ruta-run .ruta-wheel { animation: ruta-wheel 3.6s cubic-bezier(0.5, 0, 0.15, 1) 0.3s both; }
+.ruta-run .ruta-heart { animation: ruta-heart 3.6s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; }
+
+/* Cada parada se enciende cuando llega la caja (--d viene de ProcessRoute.tsx) */
+.ruta-stop,
+.ruta-icon { transition: background-color 0.35s ease-out, border-color 0.35s ease-out, color 0.35s ease-out; }
+.ruta-stop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid #7ba029;
+  opacity: 0;
+  pointer-events: none;
+}
+.ruta-run .ruta-stop {
+  background-color: #7ba029;
+  transition-delay: var(--d);
+}
+.ruta-run .ruta-stop::after { animation: ruta-ripple 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d); }
+.ruta-run .ruta-icon {
+  background-color: #8fb838;
+  border-color: #8fb838;
+  transition-delay: var(--d);
+  animation: ruta-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) var(--d);
+}
+
+/* Reducir movimiento: la caja no viaja; los pasos se encienden uno tras otro solo con color */
+@media (prefers-reduced-motion: reduce) {
+  .ruta-capa-caja { display: none; }
+  .ruta-run .ruta-fill-x,
+  .ruta-run .ruta-fill-y { animation: none; clip-path: none; }
+  .ruta-run .ruta-stop::after,
+  .ruta-run .ruta-icon { animation: none; }
+}
+
 /* Reglas de Impresión para Hojas Tamaño Carta */
 @media print {
   @page {
