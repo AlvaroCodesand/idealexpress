@@ -11,7 +11,7 @@ export const TrustAndFaqRow: React.FC = () => {
       id: "faq-1",
       title: "¿Cuánto tarda mi envío en llegar a México?",
       content:
-        "El tiempo habitual es de 2 a 3 semanas. Contamos con transporte consolidado desde Milwaukee a Laredo y entrega directa a domicilio con Estafeta, FedEx y Paquetexpress en México.",
+        "El tiempo estimado es de 2 a 3 semanas. Contamos con transporte consolidado desde Milwaukee a Laredo y entrega directa a domicilio con Estafeta, FedEx y Paquetexpress en México.",
     },
     {
       id: "faq-2",

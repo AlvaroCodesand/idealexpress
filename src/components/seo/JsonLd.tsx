@@ -7,13 +7,13 @@ export const LocalBusinessJsonLd: React.FC = () => {
     "@type": ["LocalBusiness", "DeliveryService"],
     "@id": "https://www.idealexpresswi.com/#localbusiness",
     "name": "Ideal Express",
-    "alternateName": "Ideal Express Milwaukee",
+    "alternateName": "Ideal Express Wisconsin",
     "legalName": "Ideal Express Group LLC",
     "url": "https://www.idealexpresswi.com",
     "logo": "https://www.idealexpresswi.com/logo.png",
     "image": "https://www.idealexpresswi.com/images/hero-warehouse.jpg",
     "description":
-      "Servicio especializado de encomiendas y paquetería familiar a todo México desde Milwaukee, Wisconsin. Más de 10 años conectando familias con entrega garantizada a domicilio de 2 a 3 semanas.",
+      "Servicio especializado de encomiendas y paquetería familiar desde Wisconsin a todo México. Más de 10 años conectando familias con entrega a domicilio.",
     "telephone": "+1-414-763-8705",
     "email": APP_CONFIG.email,
     "priceRange": "$$",
@@ -84,11 +84,11 @@ export const FaqJsonLd: React.FC = () => {
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "¿Cuánto tarda en llegar un paquete a México desde Milwaukee?",
+        "name": "¿Cuánto tarda mi envío en llegar a México?",
         "acceptedAnswer": {
           "@type": "Answer",
           "text":
-            "El tiempo habitual de entrega es de 2 a 3 semanas. Contamos con transporte consolidado directo desde nuestra bodega en Milwaukee hasta el cruce en Laredo, Texas, y convenios de última milla con Estafeta, FedEx y Paquetexpress para entrega en cualquier domicilio de México.",
+            "El tiempo estimado es de 2 a 3 semanas. Contamos con transporte consolidado desde Wisconsin a Laredo y entrega directa a domicilio con Estafeta, FedEx y Paquetexpress en México.",
         },
       },
       {
@@ -98,15 +98,6 @@ export const FaqJsonLd: React.FC = () => {
           "@type": "Answer",
           "text":
             "Ropa y calzado (nuevo o usado limpio), juguetes, cobijas, artículos del hogar, enseres de cocina no eléctricos y despensa seca envasada. Están prohibidos armas, medicamentos controlados, dinero en efectivo y perecederos.",
-        },
-      },
-      {
-        "@type": "Question",
-        "name": "¿Cuál es la fecha límite de envío para que llegue antes de Navidad?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text":
-            "Para entrega garantizada antes del 24 de diciembre de 2026, la fecha límite oficial para entregar tu caja en cualquiera de nuestras tiendas aliadas es el 2 de Diciembre de 2026.",
         },
       },
     ],
