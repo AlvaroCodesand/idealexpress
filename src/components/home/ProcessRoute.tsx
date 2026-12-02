@@ -12,8 +12,8 @@ import { Heart, Home, Smartphone, Store, Truck } from "lucide-react";
  * y llega a las paradas al 28, 56 y 84 %. Si se cambian ahí, cambiarlos también aquí.
  */
 const pasos = [
-  { icon: Store, title: "Lleva tu caja a la tienda", desc: "Entrégala en la tienda hispana de tu barrio, en Wisconsin." },
-  { icon: Smartphone, title: "La registramos", desc: "El encargado la registra en su celular y te da tu comprobante." },
+  { icon: Store, title: "Lleva tu caja a la tienda", desc: "Entrégala en tu tienda más cercana, en Wisconsin." },
+  { icon: Smartphone, title: "La registramos", desc: "El agente la registra y te da tu comprobante." },
   { icon: Truck, title: "Cruza a México", desc: "La recogemos en la tienda y nosotros nos encargamos del viaje." },
   { icon: Home, title: "Llega a su puerta", desc: "Tu familia la recibe en su casa, en cualquier estado de México." },
 ];
