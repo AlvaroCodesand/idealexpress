@@ -2,8 +2,13 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, HeartHandshake } from "lucide-react";
+import { getAllAgentsFromDb } from "@/lib/db";
 
 export const AboutSection: React.FC = () => {
+  // Las mismas tiendas que muestra el mapa de /agentes (activas y visibles en el directorio).
+  // Igual que el directorio, se lee al compilar: un cambio en las tiendas se ve en el siguiente despliegue.
+  const totalTiendas = getAllAgentsFromDb().length;
+
   return (
     <section className="py-14 sm:py-24 border-b border-[#E8E1D5] bg-[#FAF8F5]">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
@@ -74,7 +79,7 @@ export const AboutSection: React.FC = () => {
                   </div>
                   <div className="text-right">
                     <span className="text-[11px] font-mono uppercase text-slate-600 block">Red de Tiendas</span>
-                    <strong className="text-lg font-mono font-extrabold text-[#3E5C10] block">15 Sucursales</strong>
+                    <strong className="text-lg font-mono font-extrabold text-[#3E5C10] block">{totalTiendas} Sucursales</strong>
                   </div>
                 </div>
               </div>
@@ -89,7 +94,7 @@ export const AboutSection: React.FC = () => {
                 </div>
                 <div className="text-right">
                   <span className="text-[11px] font-mono uppercase text-slate-600 block">Red de Tiendas</span>
-                  <strong className="text-base font-mono font-extrabold text-[#3E5C10] block">15 Sucursales</strong>
+                  <strong className="text-base font-mono font-extrabold text-[#3E5C10] block">{totalTiendas} Sucursales</strong>
                 </div>
               </div>
             </div>
