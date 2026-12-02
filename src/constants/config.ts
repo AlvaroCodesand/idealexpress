@@ -12,6 +12,7 @@ export const APP_CONFIG = {
   deliveryWindowText: "2 a 3 semanas",
 };
 
+
 export const TARIFF_CONFIG: TariffConfig = {
   pricePerPound: 2.99,
   minPounds: 15,

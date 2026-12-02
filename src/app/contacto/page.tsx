@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import ContactoClient from "./ContactoClient";
 
 export const metadata: Metadata = {
-  title: "Contacto y Bodega Matriz en Milwaukee, WI | Ideal Express",
+  title: "Contacto y bodega central en Milwaukee, WI | Ideal Express",
   description:
-    "Comunícate con Ideal Express. Bodega matriz en 1565 W Greenfield Ave, Milwaukee, WI 53204. Teléfonos (414) 763-8705, WhatsApp directo y servicio de recolección de cajas a domicilio.",
+    "Escríbenos por WhatsApp, llámanos o déjanos un mensaje. Bodega central en 1565 W Greenfield Ave, Milwaukee, WI 53204, y recolección de cajas a domicilio.",
   keywords: [
     "teléfono ideal express milwaukee",
     "dirección bodega ideal express",

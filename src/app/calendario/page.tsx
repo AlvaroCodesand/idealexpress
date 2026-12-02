@@ -19,6 +19,8 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://www.idealexpresswi.com/calendario",
   },
+  // Página oculta al público: quitar esta línea cuando se vuelva a mostrar.
+  robots: { index: false, follow: false },
 };
 
 export default function CalendarioPage() {

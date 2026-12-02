@@ -4,8 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { TARIFF_CONFIG } from "@/constants/config";
-import { Menu, X, MessageCircle, Lock } from "lucide-react";
+import { ArrowRight, Menu, X, Lock } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -17,7 +16,7 @@ export const Navbar: React.FC = () => {
 
   const navLinks = [
     { href: "/", label: "Inicio" },
-    { href: "/agentes", label: "Tiendas y Sucursales" },
+    { href: "/agentes", label: "Tiendas y sucursales" },
     { href: "/contacto", label: "Contacto" },
     // Preservadas en código (ocultas temporalmente de la navegación pública):
     // { href: "/como-enviar", label: "Cómo enviar" },
@@ -25,88 +24,66 @@ export const Navbar: React.FC = () => {
     // { href: "/calendario", label: "Calendario Navideño" },
   ];
 
-  const waUrl = `https://wa.me/${TARIFF_CONFIG.whatsappNumber}?text=Hola,%20deseo%20información%20para%20enviar%20un%20paquete%20a%20México.`;
-
   return (
-    <nav className="bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8E1D5] sticky top-0 z-40 transition-all">
+    <nav className="bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8E1D5] sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
-        <div className="flex items-center justify-between h-20">
-          {/* Logo Oficial de Ideal Express */}
-          <Link href="/" className="flex items-center gap-3 group py-1">
-            <div className="relative h-11 w-44 sm:w-48 transition-transform group-hover:scale-[1.02]">
+        <div className="flex items-center justify-between gap-4 h-[4.5rem] sm:h-20">
+          <div className="flex items-center gap-10">
+            {/* Logo sin fondo (recortado del PNG; cambiar por el original en alta cuando llegue) */}
+            <Link href="/" className="shrink-0 py-1">
               <Image
-                src="/logo.png"
-                alt="Ideal Express - Encomiendas y Paquetería a todo México"
-                fill
+                src="/images/brand/logo-transparente.png"
+                alt="Ideal Express, inicio"
+                width={190}
+                height={84}
                 priority
-                className="object-contain object-left"
+                className="h-10 sm:h-11 w-auto"
               />
-            </div>
-          </Link>
-
-          {/* Enlaces de Navegación */}
-          <div className="hidden lg:flex items-center gap-7 ml-auto mr-6">
-            {navLinks.map((link) => {
-              const active = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`text-xs uppercase tracking-wider font-semibold transition py-1.5 relative ${
-                    active
-                      ? "text-[#0E283F] font-bold"
-                      : "text-slate-600 hover:text-[#0E283F]"
-                  }`}
-                >
-                  <span>{link.label}</span>
-                  {active && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#7BA029] rounded-full"></span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Separador Vertical */}
-          <div className="hidden lg:block h-6 w-px bg-[#E8E1D5] mr-6"></div>
-
-          {/* Botones de Acción */}
-          <div className="hidden sm:flex items-center gap-3">
-            <Link
-              href="/portal"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold text-[#0E283F] hover:text-white bg-[#F4EFE6] hover:bg-[#0E283F] rounded-lg transition border border-[#E8E1D5] shadow-2xs"
-              title="Portal exclusivo para tiendas aliadas"
-            >
-              <Lock size={12} className="text-[#7BA029]" />
-              <span>Portal Agentes</span>
             </Link>
 
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition active:scale-95"
-            >
-              <MessageCircle size={15} />
-              <span>WhatsApp</span>
-            </a>
+            <div className="hidden lg:flex items-center gap-7">
+              {navLinks.map((link) => {
+                const active = pathname === link.href;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`relative py-2 text-[0.9375rem] font-semibold transition-colors duration-150 ${
+                      active ? "text-[#0E283F]" : "text-slate-600 hover:text-[#0E283F]"
+                    }`}
+                  >
+                    {link.label}
+                    {active && <span className="absolute -bottom-0.5 left-0 right-0 h-0.5 bg-[#7BA029] rounded-full" />}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Menú Móvil */}
-          <div className="flex lg:hidden items-center gap-2">
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-2 text-emerald-600 hover:text-emerald-700 sm:hidden"
-              aria-label="Contactar por WhatsApp"
+          <div className="flex items-center gap-2 sm:gap-5">
+            <Link
+              href="/portal"
+              className="hidden lg:inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0E283F] transition-colors duration-150"
             >
-              <MessageCircle size={22} />
-            </a>
+              <Lock size={14} className="text-[#3E5C10]" />
+              <span>Portal de agentes</span>
+            </Link>
+            <Link
+              href="/agentes"
+              className="group hidden sm:inline-flex items-center gap-2 px-4 py-2.5 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] text-sm font-bold rounded-lg transition-colors duration-150 active:scale-95"
+            >
+              <span>Envía tu paquete</span>
+              <ArrowRight size={16} className="stroke-[2.5] transition-transform duration-150 group-hover:translate-x-0.5" />
+            </Link>
+
             <button
+              type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-lg text-slate-800 hover:bg-[#F4EFE6] transition focus:outline-hidden"
-              aria-label="Abrir menú"
+              className="lg:hidden p-2 -mr-2 rounded-lg text-[#0E283F] hover:bg-[#F4EFE6] transition-colors"
+              aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={isOpen}
+              aria-controls="menu-movil"
             >
               {isOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
@@ -114,19 +91,17 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Drawer Móvil */}
       {isOpen && (
-        <div className="lg:hidden bg-[#FAF8F5] border-t border-[#E8E1D5] px-4 pt-3 pb-6 space-y-3 shadow-lg">
-          <div className="flex flex-col space-y-1.5">
+        <div id="menu-movil" className="lg:hidden bg-[#FAF8F5] border-t border-[#E8E1D5] px-4 pt-3 pb-6 shadow-lg">
+          <div className="flex flex-col gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setIsOpen(false)}
-                className={`px-3 py-2.5 rounded-lg text-sm font-semibold transition ${
-                  pathname === link.href
-                    ? "bg-[#0E283F] text-white"
-                    : "text-slate-800 hover:bg-[#F4EFE6]"
+                aria-current={pathname === link.href ? "page" : undefined}
+                className={`px-3 py-3 rounded-lg text-base font-semibold transition-colors ${
+                  pathname === link.href ? "bg-[#0E283F] text-white" : "text-[#0E283F] hover:bg-[#F4EFE6]"
                 }`}
               >
                 {link.label}
@@ -134,25 +109,23 @@ export const Navbar: React.FC = () => {
             ))}
           </div>
 
-          <div className="pt-3 border-t border-[#E8E1D5] flex flex-col gap-2">
+          <div className="mt-3 pt-4 border-t border-[#E8E1D5] flex flex-col gap-3">
+            <Link
+              href="/agentes"
+              onClick={() => setIsOpen(false)}
+              className="sm:hidden flex items-center justify-center gap-2 py-3 px-4 bg-[#8FB838] text-[#0E283F] text-base font-bold rounded-lg"
+            >
+              <span>Envía tu paquete</span>
+              <ArrowRight size={18} className="stroke-[2.5]" />
+            </Link>
             <Link
               href="/portal"
               onClick={() => setIsOpen(false)}
-              className="flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-mono font-bold text-[#0E283F] bg-white border border-[#E8E1D5] rounded-lg"
+              className="flex items-center justify-center gap-2 py-2.5 text-sm font-semibold text-slate-600"
             >
-              <Lock size={14} className="text-[#7BA029]" />
-              <span>Acceso Agentes (Punto de Venta)</span>
+              <Lock size={14} className="text-[#3E5C10]" />
+              <span>Portal de agentes</span>
             </Link>
-
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 py-3 px-4 text-xs uppercase tracking-wider font-bold text-white bg-emerald-700 rounded-lg shadow-sm"
-            >
-              <MessageCircle size={16} />
-              <span>Escribir por WhatsApp</span>
-            </a>
           </div>
         </div>
       )}

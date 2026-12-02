@@ -1,144 +1,81 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { TARIFF_CONFIG } from "@/constants/config";
 import { Accordion } from "@/components/common/Accordion";
-import { ShieldCheck, Award, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { PREGUNTAS } from "@/components/home/preguntas";
+import { FranjasLogo } from "@/components/common/FranjasLogo";
 
-export const TrustAndFaqRow: React.FC = () => {
-  const faqItems = [
-    {
-      id: "faq-1",
-      title: "¿Cuánto tarda mi envío en llegar a México?",
-      content:
-        "El tiempo habitual es de 2 a 3 semanas. Contamos con transporte consolidado desde Milwaukee a Laredo y entrega directa a domicilio con Estafeta, FedEx y Paquetexpress en México.",
-    },
-    {
-      id: "faq-2",
-      title: "¿Qué artículos puedo empacar en mi caja?",
-      content:
-        "Ropa, calzado, cobijas, juguetes, despensa seca y artículos de uso personal o del hogar. No se permiten armas, medicamentos controlados ni dinero en efectivo.",
-    },
-    {
-      id: "faq-3",
-      title: "¿Cómo se calcula el costo en mostrador?",
-      content:
-        `La tarifa fija es de $${TARIFF_CONFIG.pricePerPound} USD por libra en báscula, con un mínimo facturable de 15 libras ($${TARIFF_CONFIG.minPriceUSD} USD).`,
-    },
-  ];
+/**
+ * Final de la historia: la caja llega a la casa en México.
+ * Espejo de "Sobre nosotros": allá la foto va a la izquierda sobre crema; aquí a la derecha sobre azul.
+ */
+export const DeliverySection: React.FC = () => {
+  const paqueterias = ["Estafeta", "FedEx", "Paquetexpress"];
 
   return (
-    <section className="py-20 sm:py-28 bg-white">
+    <section className="relative bg-[#0E283F] text-white">
+      {/* Foto: en celular arriba de borde a borde; desde lg, media sección pegada al borde derecho */}
+      <div className="relative aspect-[4/5] sm:aspect-[4/3] lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 lg:aspect-auto">
+        <Image
+          src="/images/familia-caja.webp"
+          alt="Una abuela abre en su cocina una caja de Ideal Express junto a su hija y sus nietos, que saludan por videollamada a quien la envió"
+          fill
+          sizes="(max-width: 1023px) 100vw, 50vw"
+          className="object-cover object-[center_60%]"
+        />
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-10 items-stretch">
-          {/* Columna 1: Confianza */}
-          <div className="bg-[#FAF8F5] rounded-3xl p-7 sm:p-8 border border-[#E8E1D5] shadow-xs space-y-5 flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <h3 className="font-display text-2xl font-bold text-[#0E283F]">
-                  Trato de Familia a Familia
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 text-pretty">
-                  Más de 10 años en Milwaukee · Empresa 100% familiar · Bodega matriz propia.
-                </p>
-              </div>
+        <div className="lg:mr-[50%] lg:pr-14 py-12 sm:py-16 lg:py-24 space-y-6">
+          <FranjasLogo />
 
-              <div className="relative h-52 w-full rounded-2xl overflow-hidden bg-slate-900">
-                <Image
-                  src="/images/family-trust.jpg"
-                  alt="Familia hispana enviando con Ideal Express"
-                  fill
-                  className="object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0E283F]/85 via-transparent to-transparent"></div>
-                <div className="absolute bottom-3 left-3 right-3 text-xs text-white font-medium">
-                  «Sabemos el esfuerzo que hay detrás de cada paquete».
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2 pt-2 text-xs text-slate-700 border-t border-[#E8E1D5]">
-              <div className="flex items-center gap-2">
-                <ShieldCheck size={16} className="text-[#3E5C10] shrink-0" />
-                <span>Cruce legal con manifiesto aduanal</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Award size={16} className="text-[#183D61] shrink-0" />
-                <span>Garantía de entrega puerta a puerta</span>
-              </div>
-            </div>
+          <div className="space-y-4">
+            <h2 className="font-display italic text-3xl sm:text-4xl lg:text-[2.5rem] font-black tracking-[-0.015em] leading-[1.12] text-balance">
+              Tu familia solo tiene que abrir la puerta.
+            </h2>
           </div>
 
-          {/* Columna 2: Ficha de Tarifa Fija Desahogada */}
-          <div className="bg-[#0E283F] text-white rounded-3xl p-7 sm:p-8 shadow-md flex flex-col justify-between space-y-6 border border-[#183D61]">
-            <div className="space-y-3 border-b border-white/10 pb-5">
-              <div className="flex items-center justify-between text-xs font-mono text-slate-300">
-                <span className="uppercase tracking-wider font-bold text-[#8FB838]">
-                  Tarifa Fija 2026
-                </span>
-                <span>Milwaukee ➔ México</span>
-              </div>
-              <h3 className="font-display text-2xl font-bold text-white">
-                Costo Claro por Libra
-              </h3>
-              <p className="text-xs text-slate-300 text-pretty leading-relaxed">
-                Sin cobros sorpresa ni impuestos adicionales al entregar en el destino.
-              </p>
-            </div>
+          {/* Las paqueterías en texto, no con sus logos: usar logos de otras empresas requiere su permiso */}
+          <p className="py-5 border-y border-white/10 text-sm text-slate-300">
+            <span className="block mb-2">Entregan en México:</span>
+            <span className="font-display italic font-black text-lg sm:text-2xl text-white tracking-[-0.01em]">
+              {paqueterias.map((nombre, i) => (
+                <React.Fragment key={nombre}>
+                  {i > 0 && <span aria-hidden="true" className="mx-2 sm:mx-2.5 text-[#8FB838]">·</span>}
+                  {nombre}
+                </React.Fragment>
+              ))}
+            </span>
+          </p>
 
-            {/* Número protagonista grande */}
-            <div className="py-4 text-center font-mono space-y-2">
-              <div className="text-5xl sm:text-6xl font-black text-white tracking-tight">
-                ${TARIFF_CONFIG.pricePerPound}
-                <span className="text-base font-sans font-normal text-slate-300 ml-2">USD / lb</span>
-              </div>
-              <p className="text-xs font-mono text-[#8FB838]">
-                Mínimo 15 libras (${TARIFF_CONFIG.minPriceUSD} USD)
-              </p>
-            </div>
-
-            <div className="space-y-4 pt-4 border-t border-white/10">
-              <p className="text-xs text-slate-300 leading-relaxed text-pretty">
-                Aceptamos bultos de 30 a 140 libras para fácil manejo y protección del contenido.
-              </p>
-              <a
-                href={`https://wa.me/${TARIFF_CONFIG.whatsappNumber}?text=Hola,%20quisiera%20cotizar%20un%20envío%20a%20México.`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 w-full py-3.5 text-center bg-white hover:bg-[#FAF8F5] text-[#0E283F] font-bold rounded-xl text-xs uppercase tracking-wider transition active:scale-95"
-              >
-                <span>Cotizar mi caja por WhatsApp</span>
-                <ArrowRight size={14} className="text-[#3E5C10]" />
-              </a>
-            </div>
-          </div>
-
-          {/* Columna 3: Preguntas Frecuentes Despejadas */}
-          <div className="bg-[#FAF8F5] rounded-3xl p-7 sm:p-8 border border-[#E8E1D5] shadow-xs space-y-5 flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <h3 className="font-display text-2xl font-bold text-[#0E283F]">
-                  Preguntas Frecuentes
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 text-pretty">
-                  Lo que más nos consultan nuestros clientes antes de enviar:
-                </p>
-              </div>
-
-              <Accordion items={faqItems} defaultOpenId="faq-1" />
-            </div>
-
-            <div className="pt-4 border-t border-[#E8E1D5]">
-              <Link
-                href="/contacto"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E283F] hover:text-[#3E5C10] transition"
-              >
-                <span>¿Tienes más preguntas? Contáctanos directamente</span>
-                <ArrowRight size={14} className="text-[#3E5C10]" />
-              </Link>
-            </div>
+          <div className="pt-1">
+            <Link
+              href="/agentes"
+              className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] font-bold rounded-xl transition-colors duration-150 active:scale-95 text-sm sm:text-base"
+            >
+              <span>Ve tu tienda más cercana</span>
+              <ArrowRight size={18} className="stroke-[2.5] transition-transform duration-150 group-hover:translate-x-1 group-focus-visible:translate-x-1" />
+            </Link>
           </div>
         </div>
+      </div>
+    </section>
+  );
+};
+
+export const FaqSection: React.FC = () => {
+  return (
+    <section className="py-14 sm:py-20 lg:py-24 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 lg:gap-16">
+        <div className="space-y-5 lg:pt-4">
+          <FranjasLogo />
+          <h2 className="font-display italic text-3xl sm:text-4xl lg:text-[2.5rem] font-black text-[#0E283F] tracking-[-0.015em] leading-[1.12] text-balance">
+            Lo que más nos preguntan antes de enviar
+          </h2>
+        </div>
+
+        <Accordion items={PREGUNTAS} defaultOpenId={PREGUNTAS[0].id} />
       </div>
     </section>
   );

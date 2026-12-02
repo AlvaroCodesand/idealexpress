@@ -3,7 +3,7 @@ import { Agent, Client, Shipment } from "@/types";
 export const SEED_AGENTS: Agent[] = [
   {
     id: "AG-01",
-    pin: "ideal2026",
+    pin: "",
     storeName: "El Correcaminos Multiservicios",
     contactName: "Antonio Guzmán",
     address: "1565 W Greenfield Ave",
@@ -17,7 +17,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-02",
-    pin: "rivera4249",
+    pin: "",
     storeName: "Rivera's Western Wear",
     contactName: "Don Ramón Rivera",
     address: "1002 S Cesar E Chavez Dr",
@@ -31,7 +31,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-03",
-    pin: "angie4200",
+    pin: "",
     storeName: "Angie's Candy Store",
     contactName: "Angie",
     address: "2205 S Muskego Ave",
@@ -45,7 +45,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-04",
-    pin: "money9646",
+    pin: "",
     storeName: "Money Mart",
     contactName: "Atención al Cliente",
     address: "1322 S Cesar E Chavez Dr",
@@ -59,7 +59,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-05",
-    pin: "corre1693",
+    pin: "",
     storeName: "El Correcaminos communication",
     contactName: "Sucursal 13th",
     address: "2873 S 13th St",
@@ -73,7 +73,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-06",
-    pin: "brew8030",
+    pin: "",
     storeName: "BrewCity Airbrush & Prints",
     contactName: "Servicio al Cliente",
     address: "1138 W Lincoln Ave",
@@ -87,7 +87,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-07",
-    pin: "lock1559",
+    pin: "",
     storeName: "M&R Locksmith",
     contactName: "Atención Mostrador",
     address: "600 W Lincoln Ave",
@@ -101,7 +101,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-08",
-    pin: "fair3486",
+    pin: "",
     storeName: "7 Mile Fair",
     contactName: "Módulo de Envíos",
     address: "2720 W 7 Mile Rd",
@@ -115,7 +115,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-09",
-    pin: "jimenez6840",
+    pin: "",
     storeName: "Super Mercado jimenez",
     contactName: "Héctor Jiménez",
     address: "2210 16th St",
@@ -129,7 +129,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-10",
-    pin: "luisito2100",
+    pin: "",
     storeName: "Taquería luisito",
     contactName: "Luis Morales",
     address: "2001 Indiana Ave",
@@ -143,7 +143,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-11",
-    pin: "lupita3039",
+    pin: "",
     storeName: "Lupita's Mexican store",
     contactName: "Lupita",
     address: "251 E Main St",
@@ -157,7 +157,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-12",
-    pin: "mex0584",
+    pin: "",
     storeName: "Carnicería y Taquería La Mexicana",
     contactName: "Atención Mostrador",
     address: "1204 Shirland Ave",
@@ -171,7 +171,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-13",
-    pin: "sanluis0855",
+    pin: "",
     storeName: "San luis grocery",
     contactName: "Servicio al Cliente",
     address: "1824 52nd St",
@@ -185,7 +185,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-14",
-    pin: "lucy0446",
+    pin: "",
     storeName: "Intercambios Lucy",
     contactName: "Lucy",
     address: "249 W Main St",
@@ -199,7 +199,7 @@ export const SEED_AGENTS: Agent[] = [
   },
   {
     id: "AG-15",
-    pin: "saul3716",
+    pin: "",
     storeName: "Saúl tax services",
     contactName: "Saúl",
     address: "4512 E Washington Ave, Suite 13",

@@ -32,6 +32,7 @@ export interface Client {
   id: string;
   fullName: string;
   phone: string;
+  email?: string;
   street: string;
   city: string;
   state: string;
@@ -52,9 +53,17 @@ export interface PackageDetails {
   tvSizeInches?: string;
   tvPriceUSD?: number;
   discountUSD?: number;
+  sobrepesoUSD?: number;
+  fleteUSD?: number;
+  paletaUSD?: number;
   boxNumber?: string;
   date?: string;
   totalUSD: number;
+}
+
+export interface ShipmentBox {
+  id: string;
+  code: string;
 }
 
 export interface Shipment {
@@ -66,6 +75,7 @@ export interface Shipment {
   sender: {
     fullName: string;
     phone: string;
+    email?: string;
     address: string;
     city: string;
     state: string;
@@ -93,6 +103,20 @@ export interface Shipment {
     | "Entregado";
   carrierTrackingUrl?: string;
   carrierName?: "Estafeta" | "Paquetexpress" | "FedEx";
+  /** El cliente aceptó los términos y condiciones al firmar la hoja. */
+  termsAccepted?: boolean;
+  termsAcceptedAt?: string;
+  /** Cajas del recibo; cada una tiene su propio código y QR. */
+  boxCount?: number;
+  boxes?: ShipmentBox[];
+  /** Solo en los envíos de la carga histórica (Excel): de dónde vienen. */
+  historico?: {
+    hoja: string;
+    fila: number;
+    agenteOriginal: string | null;
+    entrega: string | null;
+    peso: string | null;
+  };
 }
 
 export interface TariffConfig {

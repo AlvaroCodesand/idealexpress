@@ -33,13 +33,22 @@ RUN groupadd --system --gid 1001 nodejs && \
     mkdir -p /app/data && \
     chown -R nextjs:nodejs /app/data
 
-# Copiar dependencias nativas compiladas requeridas por serverExternalPackages
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules
-
-# Copiar archivos públicos y el build standalone optimizado
+# Archivos públicos y la salida standalone: ya trae las dependencias que usa el servidor
+# (no se copia el node_modules completo: eran ~600 MB de herramientas de compilación).
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# Paquetes que se cargan sin empaquetar (serverExternalPackages) y los scripts de operación:
+# se copian completos para no depender del trazado (binario nativo de better-sqlite3 y las
+# reglas por país de postal-codes-js, que se leen con rutas dinámicas).
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/better-sqlite3 ./node_modules/better-sqlite3
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/postal-codes-js ./node_modules/postal-codes-js
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/detect-node ./node_modules/detect-node
+
+# Scripts de operación (p. ej. generar los PINs reales: scripts/pins-produccion.md).
+# Usan solo better-sqlite3 y node:crypto, copiados arriba.
+COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 
 USER nextjs
 

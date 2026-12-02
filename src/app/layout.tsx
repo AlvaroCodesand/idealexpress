@@ -5,12 +5,13 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { WhatsAppFloat } from "@/components/layout/WhatsAppFloat";
-import { LocalBusinessJsonLd, FaqJsonLd } from "@/components/seo/JsonLd";
+import { LocalBusinessJsonLd } from "@/components/seo/JsonLd";
 
 const fontDisplay = Archivo({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["600", "700", "800", "900"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -31,20 +32,20 @@ const fontMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.idealexpresswi.com"),
   title: {
-    default: "Ideal Express | Envíos y Paquetería a todo México desde Milwaukee",
+    default: "Ideal Express | Envíos y Paquetería a todo México desde Wisconsin",
     template: "%s | Ideal Express",
   },
   description:
-    "Más de 10 años enviando encomiendas y paquetería familiar a todo México desde Milwaukee, Racine, Sheboygan y Wisconsin. Entrega garantizada a domicilio en 2 a 3 semanas. Tarifas desde $2.99/lb.",
+    "Más de 10 años enviando encomiendas y paquetería familiar desde Wisconsin a todo México. Entrega tu caja en la tienda más cercana y la llevamos hasta el domicilio de tu familia.",
   keywords: [
-    "envíos a México desde Milwaukee",
-    "paquetería a México en Milwaukee Wisconsin",
+    "envíos a México desde Wisconsin",
+    "paquetería a México en Wisconsin",
     "enviar paquete a México",
     "encomiendas a México",
     "cajas a México Racine Caledonia",
-    "paquetería mexicana Milwaukee",
+    "paquetería mexicana Wisconsin",
     "Ideal Express",
-    "Ideal Express Milwaukee",
+    "Ideal Express Wisconsin",
     "cruce aduanal Laredo",
     "paquetería a Michoacán Jalisco Guanajuato",
   ],
@@ -57,9 +58,9 @@ export const metadata: Metadata = {
     email: true,
   },
   openGraph: {
-    title: "Ideal Express | Envíos y Paquetería a todo México desde Milwaukee",
+    title: "Ideal Express | Envíos y Paquetería a todo México desde Wisconsin",
     description:
-      "Más de 10 años conectando familias en Wisconsin con todo México. Entrega garantizada en 2 a 3 semanas. Tarifas oficiales y tiendas cercanas.",
+      "Más de 10 años conectando familias en Wisconsin con todo México. Entrega tu caja en la tienda más cercana.",
     url: "https://www.idealexpresswi.com",
     siteName: "Ideal Express",
     images: [
@@ -81,9 +82,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ideal Express | Envíos y Paquetería a todo México desde Milwaukee",
+    title: "Ideal Express | Envíos y Paquetería a todo México desde Wisconsin",
     description:
-      "Entrega garantizada de 2 a 3 semanas a todo México. Trato familiar y seguro en tiendas de tu barrio en Wisconsin.",
+      "Envíos de Wisconsin a todo México. Trato familiar y seguro en tiendas de tu barrio.",
     images: ["/logo.png"],
   },
   alternates: {
@@ -111,15 +112,7 @@ export default function RootLayout({
       className={`${fontSans.variable} ${fontDisplay.variable} ${fontMono.variable} h-full antialiased`}
     >
       <head>
-        <link
-          rel="preload"
-          as="image"
-          href="/images/hero-warehouse.webp"
-          type="image/webp"
-          fetchPriority="high"
-        />
         <LocalBusinessJsonLd />
-        <FaqJsonLd />
       </head>
       <body className="min-h-full flex flex-col bg-[#FAF8F5] text-[#0A1928] font-sans selection:bg-[#7BA029] selection:text-white">
         {/* <SeasonAlert /> Preservado en código */}

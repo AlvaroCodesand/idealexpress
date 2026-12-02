@@ -98,14 +98,16 @@ export default function AgentLeafletMap({
         markerEl.setAttribute("title", `Tienda aliada: ${agent.storeName}, ${agent.city}`);
       }
 
+      const esc = (t: string) =>
+        t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+      const comoLlegar = `https://maps.google.com/?q=${encodeURIComponent(
+        `${agent.storeName} ${agent.address} ${agent.city} ${agent.state}`
+      )}`;
       const popupContent = `
-        <div style="font-family: inherit; font-size: 12px; padding: 4px; max-width: 220px;" text-wrap: pretty;>
-          <strong style="display: block; font-size: 13px; color: #0f172a; margin-bottom: 2px;">${agent.storeName}</strong>
-          <p style="color: #475569; margin: 0 0 4px 0;">${agent.address}, ${agent.city},&nbsp;${agent.state}&nbsp;${agent.zip}</p>
-          <p style="color: #0f172a; font-weight: 600; margin: 0 0 6px 0;">Tel: ${agent.phone}</p>
-          <a href="https://maps.google.com/?q=${encodeURIComponent(
-            `${agent.storeName} ${agent.address} ${agent.city} ${agent.state}`
-          )}" target="_blank" style="color: #0E283F; font-weight: bold; text-decoration: underline;">
+        <div style="font-family: var(--font-sans), system-ui, sans-serif; font-size: 14px; line-height: 1.45; max-width: 230px; text-wrap: pretty;">
+          <strong style="display: block; font-family: var(--font-display), system-ui, sans-serif; font-size: 15px; color: #0E283F; margin-bottom: 4px;">${esc(agent.storeName)}</strong>
+          <p style="color: #475569; margin: 0 0 8px 0;">${esc(agent.address)}, ${esc(agent.city)},&nbsp;${esc(agent.state)}&nbsp;${esc(agent.zip)}</p>
+          <a href="${comoLlegar}" target="_blank" rel="noopener noreferrer" style="color: #0E283F; font-weight: 700; text-decoration: underline; text-decoration-color: #8FB838; text-underline-offset: 3px;">
             Cómo llegar →
           </a>
         </div>

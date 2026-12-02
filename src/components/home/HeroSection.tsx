@@ -1,122 +1,63 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { TARIFF_CONFIG } from "@/constants/config";
-import { MessageCircle, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { FranjasLogo } from "@/components/common/FranjasLogo";
 
+/**
+ * Velocidad sin animación: título en itálica (como el "IDEAL EXPRESS" del logo), las franjas del bumerán,
+ * y un corte diagonal entre el texto y la foto con dos franjas del logo.
+ */
 export const HeroSection: React.FC = () => {
-  const waUrl = `https://wa.me/${TARIFF_CONFIG.whatsappNumber}?text=Hola,%20quisiera%20cotizar%20un%20envío%20a%20México.`;
-
   return (
-    <section className="relative py-14 sm:py-20 overflow-hidden bg-[#0E283F]">
-      {/* 1. Fotografía Panorámica de Fondo con Velo Asimétrico Izquierda-Derecha */}
-      <div className="absolute inset-0 z-0">
+    <section className="relative overflow-hidden bg-[#0E283F]">
+      {/* 1. Foto: en celular y tableta, franja arriba; desde lg, a la derecha del texto con el borde en diagonal.
+          Empieza donde acaba el texto (contenedor de 80rem + 3rem de margen + 30rem de texto + 1.5rem de aire). */}
+      <div className="relative aspect-[16/10] lg:absolute lg:inset-y-0 lg:right-0 lg:left-[calc(max(0px,(100%-80rem)/2)+34.5rem)] lg:aspect-auto">
         <Image
-          src="/images/hero-warehouse.webp"
-          alt="Bodega matriz de Ideal Express en Milwaukee"
+          src="/images/hero-familia-caja.webp"
+          alt="Una familia en su casa de Wisconsin prepara una caja de Ideal Express con regalos y una carta para México"
           fill
           priority
           fetchPriority="high"
-          sizes="100vw"
-          className="object-cover object-right-top sm:object-center scale-105"
+          sizes="(max-width: 1023px) 100vw, 60vw"
+          className="object-cover object-[75%_center] lg:object-[62%_center] xl:object-right lg:[clip-path:polygon(160px_0,100%_0,100%_100%,0_100%)]"
         />
-        {/* Velo más sólido a la izquierda para texto y translúcido a la derecha */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0E283F] via-[#0E283F]/90 to-[#0E283F]/60"></div>
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0E283F] via-transparent to-transparent opacity-80"></div>
+        {/* Fundido hacia el azul solo abajo, en celular y tableta */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0E283F] via-transparent via-25% to-transparent lg:hidden" />
+        {/* Desde lg: dos franjas del logo sobre el corte diagonal */}
+        <div aria-hidden className="absolute inset-0 hidden bg-[#A9C64C] lg:block [clip-path:polygon(160px_0,172px_0,12px_100%,0_100%)]" />
+        <div aria-hidden className="absolute inset-0 hidden bg-[#5E9CC0] lg:block [clip-path:polygon(181px_0,188px_0,28px_100%,21px_100%)]" />
       </div>
 
-      {/* 2. Contenido Alineado a la Izquierda (Patrón Dinámico Logístico) */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 text-left space-y-7">
-        {/* Tag de Ruta */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white font-mono text-xs shadow-xs">
+      {/* 2. Texto a la izquierda, sobre azul sólido */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-6 pb-12 lg:py-20 text-left space-y-7">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-medium">
           <span className="w-2 h-2 rounded-full bg-[#8FB838]"></span>
-          <span>Wisconsin ➔ Cruce Seguro Laredo ➔ Todo México</span>
+          <span>Wisconsin → Todo México</span>
         </div>
 
-        {/* Titular Asimétrico con Aplomo */}
-        <div className="max-w-3xl space-y-4">
-          <h1 className="font-display text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-white leading-[1.14] tracking-tight text-balance">
+        <div className="lg:max-w-[30rem] space-y-5">
+          <FranjasLogo />
+          <h1 className="font-display italic text-4xl sm:text-5xl lg:text-[3.25rem] font-black text-white leading-[1.1] tracking-[-0.015em] text-balance">
             Tus envíos a México, seguros y de familia a familia.
           </h1>
-
-          <p className="text-base sm:text-lg text-slate-200 leading-relaxed text-pretty font-normal max-w-2xl">
-            Más de 10 años conectando hogares. Entrega tu caja en la tienda hispana de tu barrio en Wisconsin; nosotros la trasladamos con manifiesto aduanal hasta el domicilio de tu gente en{" "}
-            <strong className="text-white font-bold underline decoration-[#8FB838] decoration-2 underline-offset-4">
-              2 a 3 semanas
-            </strong>.
+          <p className="text-base sm:text-lg text-slate-200 leading-relaxed text-pretty font-normal">
+            Entrega tu caja en la tienda más cercana en Wisconsin; nosotros la llevamos con total cuidado hasta el domicilio de tu familia en México.
           </p>
         </div>
 
-        {/* 3. Barra de Servicio Horizontal Alineada al Eje de Lectura */}
-        <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-2xl border border-white/40 text-[#0E283F] max-w-4xl">
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-5">
-            {/* Pilares a la Izquierda con Espaciado Simétrico */}
-            <div className="flex flex-wrap items-center justify-between sm:justify-start text-xs divide-x divide-[#E8E1D5]">
-              <div className="pr-6 text-left">
-                <span className="text-slate-500 block font-mono text-[11px] uppercase">Tarifa fija oficial</span>
-                <span className="text-xl sm:text-2xl font-mono font-black text-[#0E283F]">
-                  ${TARIFF_CONFIG.pricePerPound}{" "}
-                  <span className="text-xs font-normal text-slate-600">USD/lb</span>
-                </span>
-                <span className="text-slate-500 block text-[11px]">Mínimo 15 lbs</span>
-              </div>
-
-              <div className="px-6 text-left">
-                <span className="text-slate-500 block font-mono text-[11px] uppercase">Tiempo de entrega</span>
-                <span className="text-lg sm:text-xl font-display font-bold text-[#0E283F] block">
-                  2 a 3 semanas
-                </span>
-                <span className="text-slate-500 block text-[11px]">Directo a domicilio</span>
-              </div>
-
-              <div className="pl-6 text-left hidden sm:block">
-                <span className="text-slate-500 block font-mono text-[11px] uppercase">Logística semanal</span>
-                <span className="text-base font-display font-bold text-[#0E283F] block">
-                  Salidas Directas
-                </span>
-                <span className="text-slate-500 block text-[11px]">Milwaukee a Laredo</span>
-              </div>
-            </div>
-
-            {/* Botones de Acción Directos */}
-            <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2.5 pt-3 lg:pt-0 border-t lg:border-t-0 border-[#E8E1D5]">
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl transition active:scale-95 text-xs sm:text-sm tracking-wide"
-              >
-                <MessageCircle size={17} />
-                <span>Cotizar por WhatsApp</span>
-              </a>
-
-              <Link
-                href="/agentes"
-                className="inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-[#0E283F] hover:bg-[#183D61] text-white font-bold rounded-xl transition text-xs sm:text-sm tracking-wide"
-              >
-                <MapPin size={16} className="text-[#8FB838]" />
-                <span>Buscar Tienda</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Garantías sutiles al pie */}
-        <div className="flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-slate-300 font-medium pt-1">
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-[#8FB838]" />
-            <span>Manifiesto aduanal legal</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-[#8FB838]" />
-            <span>Sin trámites para tu familiar en México</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-[#8FB838]" />
-            <span>Última milla con Estafeta, FedEx & Paquetexpress</span>
-          </span>
+        <div className="pt-2">
+          <Link
+            href="/agentes"
+            className="group inline-flex items-center justify-center gap-2.5 px-8 py-4 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] font-bold rounded-xl transition-colors duration-150 shadow-xl active:scale-95 text-base tracking-wide"
+          >
+            <span>Envía tu paquete</span>
+            <ArrowRight size={18} className="stroke-[2.5] transition-transform duration-150 group-hover:translate-x-1 group-focus-visible:translate-x-1" />
+          </Link>
         </div>
       </div>
+
     </section>
   );
 };

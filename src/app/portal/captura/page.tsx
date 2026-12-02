@@ -4,8 +4,7 @@ import React, { useState, useEffect, useSyncExternalStore, Suspense } from "reac
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Agent, Client, Recipient } from "@/types";
-import { SEED_AGENTS } from "@/constants/seedData";
-import { encodeShipmentToQR } from "@/utils/qrPayload";
+import { ACTIVE_AGENT_KEY, apiFetch } from "@/lib/apiClient";
 import {
   Store,
   User,
@@ -26,13 +25,38 @@ function subscribeToStorage(callback: () => void) {
   return () => window.removeEventListener("storage", callback);
 }
 
+// Mientras no se sepa quién entró (la cookie lo confirma al cargar) no se muestra ninguna tienda.
+const NO_AGENT: Agent = {
+  id: "",
+  pin: "",
+  storeName: "",
+  contactName: "",
+  address: "",
+  city: "",
+  state: "",
+  zip: "",
+  phone: "",
+  hours: "",
+  lat: 0,
+  lng: 0,
+};
+
+// useSyncExternalStore exige que la misma lectura devuelva el MISMO objeto; si cada
+// lectura creara uno nuevo (JSON.parse), React entraría en un ciclo infinito de renders.
+let cachedRaw: string | null = null;
+let cachedAgent: Agent = NO_AGENT;
+
 function getActiveAgentSnapshot(): Agent {
-  if (typeof window === "undefined") return SEED_AGENTS[0];
+  if (typeof window === "undefined") return NO_AGENT;
   try {
-    const saved = localStorage.getItem("ideal_active_agent");
-    if (saved) return JSON.parse(saved);
-  } catch {}
-  return SEED_AGENTS[0];
+    const raw = localStorage.getItem(ACTIVE_AGENT_KEY);
+    if (raw === cachedRaw) return cachedAgent;
+    cachedRaw = raw;
+    cachedAgent = raw ? (JSON.parse(raw) as Agent) : NO_AGENT;
+    return cachedAgent;
+  } catch {
+    return NO_AGENT;
+  }
 }
 
 function CapturaEnvioContent() {
@@ -40,13 +64,46 @@ function CapturaEnvioContent() {
   const activeAgent = useSyncExternalStore(
     subscribeToStorage,
     getActiveAgentSnapshot,
-    () => SEED_AGENTS[0]
+    () => NO_AGENT
   );
 
   // 1. Control y Encabezado de la Forma (Llenado a Mano)
   const [customAgentName, setCustomAgentName] = useState<string | null>(null);
   const agentNameInput = customAgentName ?? activeAgent.storeName;
-  const [boxNumber, setBoxNumber] = useState<string>("BC-1306");
+  // El número de caja (prefijo de la sucursal + consecutivo) se aparta al abrir la pantalla; ver abajo.
+  const [boxCount, setBoxCount] = useState<string>("1");
+  // Número de caja apartado para esta pantalla. El token en sessionStorage hace que recargar
+  // la página reutilice el mismo número en vez de gastar otro.
+  const [nextFolio, setNextFolio] = useState<string | null>(null);
+  const folioToken = React.useRef<string>("");
+  useEffect(() => {
+    // randomUUID solo existe con HTTPS o localhost; getRandomValues existe siempre.
+    const nuevoToken = () =>
+      typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    let token = "";
+    try {
+      token = sessionStorage.getItem("ie_folio_token") ?? "";
+      if (!token) {
+        token = nuevoToken();
+        sessionStorage.setItem("ie_folio_token", token);
+      }
+    } catch {
+      token = nuevoToken();
+    }
+    folioToken.current = token;
+    apiFetch("/api/envios/siguiente", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) setNextFolio(json.data.codigo);
+      })
+      .catch(() => {});
+  }, []);
   const [date, setDate] = useState<string>(() => {
     const today = new Date();
     return `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
@@ -65,6 +122,7 @@ function CapturaEnvioContent() {
   const [sender, setSender] = useState({
     fullName: "",
     phone: "",
+    email: "",
     address: "",
     city: "Milwaukee",
     state: "WI",
@@ -75,7 +133,7 @@ function CapturaEnvioContent() {
     setSender((prev) => ({ ...prev, fullName: val }));
     if (val.trim().length >= 1) {
       try {
-        const res = await fetch(`/api/historial?q=${encodeURIComponent(val)}`);
+        const res = await apiFetch(`/api/historial?q=${encodeURIComponent(val)}`);
         const json = await res.json();
         if (json.success && json.data) {
           setNameSuggestions(json.data);
@@ -95,7 +153,7 @@ function CapturaEnvioContent() {
     const clean = val.replace(/\D/g, "");
     if (clean.length >= 2) {
       try {
-        const res = await fetch(`/api/historial?q=${encodeURIComponent(clean)}`);
+        const res = await apiFetch(`/api/historial?q=${encodeURIComponent(clean)}`);
         const json = await res.json();
         if (json.success && json.data) {
           setNameSuggestions(json.data);
@@ -139,13 +197,47 @@ function CapturaEnvioContent() {
   const [insuranceCost, setInsuranceCost] = useState<string>("");
 
   // 5. Costos (Todo Llenado a Mano)
-  const [costEnvio, setCostEnvio] = useState<string>("89.70");
+  const [costEnvio, setCostEnvio] = useState<string>("");
   const [costCaja, setCostCaja] = useState<string>("");
   const [costPaleta, setCostPaleta] = useState<string>("");
   const [costDescuento, setCostDescuento] = useState<string>("");
-  const [costTotal, setCostTotal] = useState<string>("89.70");
+  const [costTotal, setCostTotal] = useState<string>("");
+
+  // 6. Aceptación de términos y condiciones (el cliente firma la hoja impresa)
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // La cookie de sesión manda: confirma quién entró y trae los precios sugeridos por tamaño.
+  const [tarifas, setTarifas] = useState<Array<{ medidas: string; precioUSD: number }>>([]);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await apiFetch("/api/sesion");
+        if (!res.ok) return;
+        const json = await res.json();
+        if (alive && json.data) {
+          const saved = localStorage.getItem(ACTIVE_AGENT_KEY);
+          if (!saved || JSON.parse(saved).id !== json.data.id) {
+            localStorage.setItem(ACTIVE_AGENT_KEY, JSON.stringify(json.data));
+            window.dispatchEvent(new Event("storage"));
+          }
+        }
+        const t = await apiFetch("/api/tarifas");
+        if (t.ok) {
+          const tj = await t.json();
+          if (alive && tj.success) setTarifas(tj.data);
+        }
+      } catch {
+        // sin red: el formulario sigue funcionando, sin precio sugerido
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const suggestedPrice = tarifas.find((t) => t.medidas === `${dimX}x${dimY}x${dimZ}`)?.precioUSD;
 
   // Consulta predictiva a la API para autollenar Remitente
   useEffect(() => {
@@ -157,7 +249,7 @@ function CapturaEnvioContent() {
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const res = await fetch(`/api/historial?q=${encodeURIComponent(searchQuery)}`);
+        const res = await apiFetch(`/api/historial?q=${encodeURIComponent(searchQuery)}`);
         const json = await res.json();
         if (isMounted && json.success) {
           setSearchResults(json.data);
@@ -184,6 +276,7 @@ function CapturaEnvioContent() {
     setSender({
       fullName: client.fullName,
       phone: client.phone,
+      email: client.email ?? "",
       address: client.street,
       city: client.city,
       state: client.state,
@@ -218,10 +311,12 @@ function CapturaEnvioContent() {
     setSelectedClient(null);
     setSearchQuery("");
     setCustomAgentName(null);
-    setBoxNumber("BC-" + Math.floor(1000 + Math.random() * 9000));
+    setBoxCount("1");
+    setTermsAccepted(false);
     setSender({
       fullName: "",
       phone: "",
+      email: "",
       address: "",
       city: activeAgent.city || "Milwaukee",
       state: activeAgent.state || "WI",
@@ -273,21 +368,37 @@ function CapturaEnvioContent() {
 
   const handleSaveAndPrint = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!boxNumber || !sender.fullName || !recipient.fullName || !costTotal) {
-      alert("Por favor completa el Número de Caja, Remitente, Destinatario y Total.");
+    if (!sender.fullName || !recipient.fullName || !costTotal) {
+      alert("Por favor completa Remitente, Destinatario y Total.");
+      return;
+    }
+    if (!termsAccepted) {
+      alert("Marca la aceptación de términos y condiciones antes de guardar.");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/envios", {
+      const res = await apiFetch("/api/envios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           agentId: activeAgent.id,
           agentName: agentNameInput || activeAgent.storeName,
           sender,
-          recipient,
+          // El formulario llama "street" a la dirección; el envío y la hoja impresa usan "address".
+          recipient: {
+            fullName: recipient.fullName,
+            phone: recipient.phone,
+            phone2: recipient.phone2,
+            deliveryType: recipient.deliveryType,
+            address: recipient.street,
+            colonia: recipient.colonia,
+            city: recipient.city,
+            state: recipient.state,
+            zip: recipient.zip,
+            references: recipient.references,
+          },
           packageDetails: {
             serviceType,
             weightLbs: parseFloat(weight) || 0,
@@ -300,20 +411,33 @@ function CapturaEnvioContent() {
             boxPriceUSD: parseFloat(costCaja) || 0,
             tvSizeInches: tvSize || undefined,
             tvPriceUSD: parseFloat(tvCost) || 0,
+            sobrepesoUSD: parseFloat(sobrepesoTotal) || 0,
+            paletaUSD: parseFloat(costPaleta) || 0,
             discountUSD: parseFloat(costDescuento) || 0,
             totalUSD: parseFloat(costTotal) || 0,
-            boxNumber,
             date,
           },
+          cantidadCajas: parseInt(boxCount, 10) || 1,
+          termsAccepted,
+          folioToken: folioToken.current,
         }),
       });
 
       const json = await res.json();
       if (json.success && json.data) {
-        const qrCodeData = encodeShipmentToQR(json.data);
-        router.push(`/portal/impresion/${json.data.id}?d=${encodeURIComponent(qrCodeData)}`);
+        // Casi nunca pasa (pestaña duplicada, reserva vencida), pero si el número final no es el
+        // que se veía, el agente tiene que saberlo antes de marcar la caja.
+        if (nextFolio && json.data.folio && json.data.folio !== nextFolio) {
+          alert(`Atención: el número final de esta caja es ${json.data.folio}, no ${nextFolio}. Usa el del recibo impreso.`);
+        }
+        try {
+          sessionStorage.removeItem("ie_folio_token"); // el siguiente envío aparta un número nuevo
+        } catch {
+          /* sin almacenamiento */
+        }
+        router.push(`/portal/impresion/${json.data.id}`);
       } else {
-        alert("Error al registrar el envío. Inténtalo de nuevo.");
+        alert(json.error || "Error al registrar el envío. Inténtalo de nuevo.");
       }
     } catch (err) {
       console.error(err);
@@ -368,9 +492,13 @@ function CapturaEnvioContent() {
 
           <button
             type="button"
-            onClick={() => {
-              localStorage.removeItem("ideal_agent_authenticated");
-              router.push("/portal");
+            onClick={async () => {
+              try {
+                await fetch("/api/sesion", { method: "DELETE", credentials: "same-origin" });
+              } finally {
+                localStorage.removeItem(ACTIVE_AGENT_KEY);
+                router.push("/portal");
+              }
             }}
             className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-lg transition"
           >
@@ -393,19 +521,34 @@ function CapturaEnvioContent() {
               </h2>
             </div>
 
-            {/* Recuadro Negro Oficial de NÚMERO DE CAJA (Editable a mano) */}
-            <div className="flex items-center gap-2">
-              <span className="font-mono font-black text-xs uppercase tracking-wider text-black">
-                NÚMERO DE CAJA:
-              </span>
-              <input
-                type="text"
-                required
-                value={boxNumber}
-                onChange={(e) => setBoxNumber(e.target.value)}
-                placeholder="BC-1306"
-                className="w-40 px-3 py-1.5 text-xl font-mono font-black text-black bg-amber-50 border-3 border-black rounded text-center tracking-wider uppercase shadow-xs"
-              />
+            {/* NÚMERO DE CAJA: lo asigna el sistema al guardar (prefijo de la sucursal + consecutivo) */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-black text-xs uppercase tracking-wider text-black">
+                  NÚMERO DE CAJA:
+                </span>
+                <span
+                  className="px-3 py-1.5 text-lg font-mono font-black text-black bg-amber-50 border-2 border-black rounded tracking-wider"
+                  title="Se confirma al guardar"
+                >
+                  {nextFolio
+                    ? (parseInt(boxCount, 10) || 1) > 1
+                      ? `${nextFolio}-1 a ${nextFolio}-${parseInt(boxCount, 10)}`
+                      : nextFolio
+                    : "…"}
+                </span>
+              </div>
+              <label className="flex items-center gap-2 font-mono text-xs font-bold text-black uppercase">
+                <span>Cajas:</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={boxCount}
+                  onChange={(e) => setBoxCount(e.target.value)}
+                  className="w-16 px-2 py-1.5 text-base font-black text-center border-2 border-black rounded bg-amber-50"
+                />
+              </label>
             </div>
           </div>
 
@@ -557,7 +700,8 @@ function CapturaEnvioContent() {
                         </span>
                         {cli.recipients.length > 0 && (
                           <span className="text-[10px] text-slate-500 block mt-0.5">
-                            Destinatarios en México: {cli.recipients.map((r) => r.fullName).join(", ")}
+                            Destinatarios en México: {cli.recipients.slice(0, 3).map((r) => r.fullName).join(", ")}
+                            {cli.recipients.length > 3 && ` y ${cli.recipients.length - 3} más`}
                           </span>
                         )}
                       </div>
@@ -571,14 +715,24 @@ function CapturaEnvioContent() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Teléfono: (___) ___-____</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Teléfono (opcional): (___) ___-____</label>
               <input
                 type="tel"
-                required
                 value={sender.phone}
                 onChange={(e) => handleSenderPhoneChange(e.target.value)}
                 placeholder="(414) 000-0000"
                 className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-xl font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Correo (opcional):</label>
+              <input
+                type="email"
+                value={sender.email}
+                onChange={(e) => setSender({ ...sender, email: e.target.value })}
+                placeholder="correo@ejemplo.com"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-xl"
               />
             </div>
 
@@ -675,7 +829,7 @@ function CapturaEnvioContent() {
                 <Sparkles size={14} className="text-[#7BA029]" />
                 <span>Destinatarios registrados de {selectedClient.fullName}:</span>
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 max-h-80 overflow-y-auto">
                 {selectedClient.recipients.map((rec) => {
                   const isSelected = recipient.fullName === rec.fullName;
                   return (
@@ -1014,10 +1168,20 @@ function CapturaEnvioContent() {
                       required
                       value={costEnvio}
                       onChange={(e) => setCostEnvio(e.target.value)}
-                      placeholder="89.70"
+                      placeholder="0.00"
                       className="w-28 px-2 py-1 bg-white border border-stone-300 rounded text-right font-bold"
                     />
                   </div>
+
+                  {suggestedPrice !== undefined && costEnvio !== suggestedPrice.toFixed(2) && (
+                    <button
+                      type="button"
+                      onClick={() => setCostEnvio(suggestedPrice.toFixed(2))}
+                      className="w-full text-right text-[11px] font-bold text-[#3E5C10] hover:underline"
+                    >
+                      Precio para {dimX}×{dimY}×{dimZ}: ${suggestedPrice.toFixed(2)} · Usar
+                    </button>
+                  )}
 
                   <div className="flex items-center justify-between">
                     <span>Caja: +$</span>
@@ -1085,7 +1249,7 @@ function CapturaEnvioContent() {
                     required
                     value={costTotal}
                     onChange={(e) => setCostTotal(e.target.value)}
-                    placeholder="89.70"
+                    placeholder="0.00"
                     className="w-36 px-2 py-1.5 bg-white border-2 border-black rounded text-right font-black text-xl text-[#0E283F]"
                   />
                 </div>
@@ -1093,6 +1257,20 @@ function CapturaEnvioContent() {
             </div>
           </div>
         </div>
+
+        {/* ACEPTACIÓN DE TÉRMINOS Y CONDICIONES (el cliente firma la hoja impresa) */}
+        <label className="flex items-start gap-3 bg-white border border-stone-300 rounded-xl p-4 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(e) => setTermsAccepted(e.target.checked)}
+            className="mt-0.5 w-5 h-5 shrink-0"
+          />
+          <span className="text-xs sm:text-sm text-slate-700 leading-snug">
+            <strong className="text-[#0E283F]">El cliente aceptó los términos y condiciones</strong> de
+            la política general de envíos impresa en la hoja y la firmará.
+          </span>
+        </label>
 
         {/* BOTÓN PARA GUARDAR E IMPRIMIR */}
         <div className="flex flex-col sm:flex-row items-center justify-end gap-4 pt-2">

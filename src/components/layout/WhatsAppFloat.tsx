@@ -2,28 +2,30 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import { TARIFF_RULES } from "@/data/mocks";
-import { MessageCircle } from "lucide-react";
+import { TARIFF_CONFIG } from "@/constants/config";
+import { WhatsAppIcon } from "@/components/common/WhatsAppIcon";
 
 export const WhatsAppFloat: React.FC = () => {
   const pathname = usePathname();
 
-  if (pathname?.startsWith("/portal/impresion")) {
+  // En Contacto la página ya tiene su botón grande de WhatsApp; en la impresión no va nada encima
+  if (pathname?.startsWith("/portal/impresion") || pathname === "/contacto") {
     return null;
   }
 
-  const waUrl = `https://wa.me/${TARIFF_RULES.whatsappNumber}?text=Hola,%20quisiera%20cotizar%20un%20envío%20a%20México.`;
+  const waUrl = `https://wa.me/${TARIFF_CONFIG.whatsappNumber}?text=Hola,%20quisiera%20información%20para%20enviar%20un%20paquete%20a%20México.`;
 
   return (
     <a
       href={waUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 px-4.5 rounded-full shadow-xl transition-all duration-300 hover:scale-105 active:scale-95 group focus:outline-hidden"
+      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex items-center justify-center gap-2.5 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] font-bold p-3 sm:py-3 sm:px-4.5 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 group focus:outline-hidden border border-[#7BA029]"
       aria-label="Atención por WhatsApp"
+      title="Contactar por WhatsApp"
     >
-      <MessageCircle size={24} className="shrink-0" />
-      <span className="hidden sm:inline text-sm font-semibold">¿Dudas? Escríbenos</span>
+      <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 text-[#0E283F]" />
+      <span className="hidden sm:inline text-sm font-semibold tracking-wide font-bold">WhatsApp</span>
     </a>
   );
 };
