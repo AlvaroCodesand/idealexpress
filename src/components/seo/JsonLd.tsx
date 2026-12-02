@@ -88,7 +88,7 @@ export const FaqJsonLd: React.FC = () => {
         "acceptedAnswer": {
           "@type": "Answer",
           "text":
-            "El tiempo estimado es de 2 a 3 semanas. Contamos con transporte consolidado desde Wisconsin a Laredo y entrega directa a domicilio con Estafeta, FedEx y Paquetexpress en México.",
+            "El tiempo estimado es de 2 a 3 semanas, desde que entregas tu caja en la tienda hasta que llega al domicilio de tu familia.",
         },
       },
       {

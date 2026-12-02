@@ -2,20 +2,20 @@ import React from "react";
 import type { Metadata } from "next";
 import { HeroSection } from "@/components/home/HeroSection";
 import { HowItWorks } from "@/components/home/HowItWorks";
-import { QuickAgentMap } from "@/components/home/QuickAgentMap";
-import { TrustAndFaqRow } from "@/components/home/TrustSection";
+import { AboutSection } from "@/components/home/AboutSection";
+import { DeliverySection, FaqSection } from "@/components/home/TrustSection";
 
 export const metadata: Metadata = {
-  title: "Ideal Express | Envíos y Paquetería a todo México desde Milwaukee",
+  title: "Ideal Express | Envíos y Paquetería a todo México desde Wisconsin",
   description:
-    "Más de 10 años conectando familias en Milwaukee, Racine, Sheboygan y Wisconsin con todo México. Entrega garantizada en 2 a 3 semanas. Tarifas desde $2.99/lb.",
+    "Más de 10 años conectando familias en Wisconsin con todo México. Envíos seguros, directos y con trato de familia a familia.",
   keywords: [
-    "envíos a México desde Milwaukee",
-    "paquetería a México en Milwaukee Wisconsin",
+    "envíos a México desde Wisconsin",
+    "paquetería a México en Wisconsin",
     "enviar paquete a México",
     "encomiendas a México",
-    "cajas a México Racine Caledonia",
-    "paquetería mexicana Milwaukee",
+    "cajas a México desde Wisconsin",
+    "paquetería mexicana Wisconsin",
     "Ideal Express",
   ],
   alternates: {
@@ -26,17 +26,20 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <div>
-      {/* 1. Hero Amplio y Despejado con Barra Rápida */}
+      {/* 1. Hero Amplio y Despejado con CTA Directo */}
       <HeroSection />
 
-      {/* 2. Trayecto en 4 Pasos Espaciosos y Visuales */}
+      {/* 2. Trayecto en 4 Pasos Visuales */}
       <HowItWorks />
 
-      {/* 3. Directorio y Mapa Satelital Desahogado */}
-      <QuickAgentMap />
+      {/* 3. Sobre nosotros: la caja se entrega en la tienda del barrio */}
+      <AboutSection />
 
-      {/* 4. Respaldo Familiar, Tarifa Fija y FAQs */}
-      <TrustAndFaqRow />
+      {/* 4. Entrega en México: la caja llega a la casa */}
+      <DeliverySection />
+
+      {/* 5. Preguntas frecuentes */}
+      <FaqSection />
     </div>
   );
 }

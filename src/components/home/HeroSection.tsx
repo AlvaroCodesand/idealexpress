@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export const HeroSection: React.FC = () => {
   return (
@@ -49,22 +49,6 @@ export const HeroSection: React.FC = () => {
             <span>Envía tu paquete</span>
             <ArrowRight size={18} className="stroke-[2.5]" />
           </Link>
-        </div>
-
-        {/* Garantías sutiles al pie */}
-        <div className="flex flex-col gap-2.5 text-xs text-slate-300 font-medium pt-2">
-          <span className="flex items-center gap-2">
-            <ShieldCheck size={15} className="text-[#8FB838] shrink-0" />
-            <span>Cruce legal y seguro en frontera</span>
-          </span>
-          <span className="flex items-center gap-2">
-            <ShieldCheck size={15} className="text-[#8FB838] shrink-0" />
-            <span>Sin trámites para tu familiar en México</span>
-          </span>
-          <span className="flex items-center gap-2">
-            <ShieldCheck size={15} className="text-[#8FB838] shrink-0" />
-            <span>Última milla con Estafeta, FedEx & Paquetexpress</span>
-          </span>
         </div>
       </div>
     </section>
