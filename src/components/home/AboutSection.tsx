@@ -62,8 +62,8 @@ export const AboutSection: React.FC = () => {
           <div className="lg:col-span-5 space-y-3">
             <div className="relative h-[280px] sm:h-[460px] w-full rounded-3xl overflow-hidden shadow-xl sm:shadow-2xl border border-[#E8E1D5] bg-[#0E283F]">
               <Image
-                src="/images/family-trust.jpg"
-                alt="Familia hispana confiando en los envíos de Ideal Express"
+                src="/images/familia-caja.webp"
+                alt="Una abuela abre en su cocina una caja de Ideal Express junto a su hija y sus nietos, que saludan por videollamada a quien la envió"
                 fill
                 sizes="(max-width: 1024px) 100vw, 40vw"
                 className="object-cover"
