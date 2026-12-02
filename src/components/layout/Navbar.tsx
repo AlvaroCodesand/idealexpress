@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Menu, X, Lock } from "lucide-react";
+import { Menu, X, Lock } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -69,13 +69,6 @@ export const Navbar: React.FC = () => {
               <Lock size={14} className="text-[#3E5C10]" />
               <span>Portal de agentes</span>
             </Link>
-            <Link
-              href="/agentes"
-              className="group hidden sm:inline-flex items-center gap-2 px-4 py-2.5 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] text-sm font-bold rounded-lg transition-colors duration-150 active:scale-95"
-            >
-              <span>Envía tu paquete</span>
-              <ArrowRight size={16} className="stroke-[2.5] transition-transform duration-150 group-hover:translate-x-0.5" />
-            </Link>
 
             <button
               type="button"
@@ -110,14 +103,6 @@ export const Navbar: React.FC = () => {
           </div>
 
           <div className="mt-3 pt-4 border-t border-[#E8E1D5] flex flex-col gap-3">
-            <Link
-              href="/agentes"
-              onClick={() => setIsOpen(false)}
-              className="sm:hidden flex items-center justify-center gap-2 py-3 px-4 bg-[#8FB838] text-[#0E283F] text-base font-bold rounded-lg"
-            >
-              <span>Envía tu paquete</span>
-              <ArrowRight size={18} className="stroke-[2.5]" />
-            </Link>
             <Link
               href="/portal"
               onClick={() => setIsOpen(false)}
