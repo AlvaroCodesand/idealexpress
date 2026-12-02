@@ -63,23 +63,6 @@ export const LocalBusinessJsonLd: React.FC = () => {
       "Cruce aduanal Laredo",
       "Transporte de cajas y encomiendas",
     ],
-    "hasOfferCatalog": {
-      "@type": "OfferCatalog",
-      "name": "Servicios de Envío",
-      "itemListElement": [
-        {
-          "@type": "Offer",
-          "itemOffered": {
-            "@type": "Service",
-            "name": "Envío de Paquete Regular a México",
-            "description": "Tarifa estándar por libra con entrega a domicilio en 2 a 3 semanas.",
-          },
-          "price": "2.99",
-          "priceCurrency": "USD",
-          "unitCode": "LBR",
-        },
-      ],
-    },
     "sameAs": [
       "https://www.facebook.com/idealexpresswi",
       "https://wa.me/14147638705",
@@ -106,15 +89,6 @@ export const FaqJsonLd: React.FC = () => {
           "@type": "Answer",
           "text":
             "El tiempo habitual de entrega es de 2 a 3 semanas. Contamos con transporte consolidado directo desde nuestra bodega en Milwaukee hasta el cruce en Laredo, Texas, y convenios de última milla con Estafeta, FedEx y Paquetexpress para entrega en cualquier domicilio de México.",
-        },
-      },
-      {
-        "@type": "Question",
-        "name": "¿Cuál es la tarifa por libra para enviar cajas a México?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text":
-            "La tarifa oficial es de $2.99 USD por libra, con un mínimo cobrable de 15 libras ($44.85 USD). Se aceptan cajas de 30 a 140 libras.",
         },
       },
       {

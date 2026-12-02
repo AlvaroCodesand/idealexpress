@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s | Ideal Express",
   },
   description:
-    "Más de 10 años enviando encomiendas y paquetería familiar a todo México desde Milwaukee, Racine, Sheboygan y Wisconsin. Entrega garantizada a domicilio en 2 a 3 semanas. Tarifas desde $2.99/lb.",
+    "Más de 10 años enviando encomiendas y paquetería familiar a todo México desde Milwaukee, Racine, Sheboygan y Wisconsin. Entrega garantizada a domicilio en 2 a 3 semanas.",
   keywords: [
     "envíos a México desde Milwaukee",
     "paquetería a México en Milwaukee Wisconsin",
