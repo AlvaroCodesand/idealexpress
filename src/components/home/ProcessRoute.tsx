@@ -4,12 +4,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { Heart, Home, Smartphone, Store, Truck } from "lucide-react";
 
 /**
- * El viaje de la caja en 4 pasos. Cuando la ruta llega a media pantalla, un camioncito con la caja aparece en la
- * tienda, recorre la línea con pausas en cada parada (cada una se enciende al llegar) y en la casa sube un
+ * El viaje de la caja en 4 pasos. El camioncito espera estacionado en la tienda; cuando la ruta entra en pantalla,
+ * arranca, recorre la línea con pausas en cada parada (cada una se enciende al llegar) y en la casa sube un
  * corazón. Pasa una sola vez. En computadora va en fila; en celular, hacia abajo.
  *
- * Tiempos: las animaciones `ruta-*` de globals.css duran 3.6 s y empiezan a los 0.3 s. El camión aparece al 6 %
- * y llega a las paradas al 28, 56 y 84 %. Si se cambian ahí, cambiarlos también aquí.
+ * Tiempos: las animaciones `ruta-*` de globals.css duran 3.6 s y empiezan sin espera; el camión llega a las
+ * paradas al 28, 56 y 84 %. Si se cambian ahí, cambiarlos también aquí.
  */
 const pasos = [
   { icon: Store, title: "Lleva tu caja a la tienda", desc: "Entrégala en tu tienda más cercana, en Wisconsin." },
@@ -17,9 +17,9 @@ const pasos = [
   { icon: Truck, title: "Cruza a México", desc: "La recogemos en la tienda y nosotros nos encargamos del viaje." },
   { icon: Home, title: "Llega a su puerta", desc: "Tu familia la recibe en su casa, en cualquier estado de México." },
 ];
-const INICIO = 0.3;
+const INICIO = 0;
 const DURACION = 3.6;
-const LLEGADAS = [0.06, 0.28, 0.56, 0.84].map((f) => INICIO + f * DURACION); // segundos
+const LLEGADAS = [0, 0.28, 0.56, 0.84].map((f) => INICIO + f * DURACION); // segundos
 
 type Riel = { x1: number; y1: number; x2: number; y2: number; horizontal: boolean };
 
@@ -50,7 +50,7 @@ export const ProcessRoute: React.FC = () => {
     return () => ro.disconnect();
   }, []);
 
-  // Arranca cuando la ruta cruza la mitad de la pantalla. Con "reducir movimiento" el CSS no mueve la caja:
+  // Arranca en cuanto la ruta entra en pantalla (20 % arriba del borde de abajo). Con "reducir movimiento" el CSS no mueve la caja:
   // solo enciende los pasos uno tras otro.
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -62,7 +62,7 @@ export const ProcessRoute: React.FC = () => {
           io.disconnect();
         }
       },
-      { rootMargin: "0px 0px -50% 0px" },
+      { rootMargin: "0px 0px -20% 0px" },
     );
     io.observe(wrap);
     return () => io.disconnect();

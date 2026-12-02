@@ -82,8 +82,8 @@ body {
   }
 }
 
-/* Ruta de "Cómo funciona" (ProcessRoute.tsx). 3.6 s desde los 0.3 s: el camión aparece al 6 %, viaja
-   8-28 %, 36-56 % y 64-84 % (pausas entre medias),, y en la casa sube un corazón al 89-100 %. Los tiempos de llegada están
+/* Ruta de "Cómo funciona" (ProcessRoute.tsx). 3.6 s sin espera: el camión, ya estacionado en la tienda, viaja
+   8-28 %, 36-56 % y 64-84 % (pausas entre medias), y en la casa sube un corazón al 89-100 %. Los tiempos de llegada están
    copiados en ProcessRoute.tsx (LLEGADAS). */
 @keyframes ruta-fill-x {
   0%, 8% { clip-path: inset(0 100% 0 0); }
@@ -111,8 +111,7 @@ body {
 }
 /* El camioncito: aparece, se echa atrás al arrancar y se clava un poco al frenar; las ruedas giran solo al avanzar */
 @keyframes ruta-truck {
-  0% { opacity: 0; scale: 0.6; rotate: 0deg; }
-  6%, 8% { opacity: 1; scale: 1; rotate: 0deg; }
+  0%, 8% { rotate: 0deg; }
   11% { rotate: -3deg; }
   22% { rotate: 0deg; }
   27% { rotate: 3deg; }
@@ -124,7 +123,7 @@ body {
   67% { rotate: -3deg; }
   78% { rotate: 0deg; }
   83% { rotate: 3deg; }
-  87%, 100% { rotate: 0deg; opacity: 1; scale: 1; }
+  87%, 100% { rotate: 0deg; }
 }
 @keyframes ruta-wheel {
   0%, 8% { rotate: 0deg; }
@@ -151,7 +150,6 @@ body {
 .ruta-base-y { background: repeating-linear-gradient(to bottom, #d9d1c3 0 6px, transparent 6px 12px); }
 .ruta-fill-x { clip-path: inset(0 100% 0 0); }
 .ruta-fill-y { clip-path: inset(0 0 100% 0); }
-.ruta-truck,
 .ruta-heart { opacity: 0; }
 .ruta-truck { transform-origin: 50% 100%; }
 .ruta-wheel { transform-box: fill-box; transform-origin: center; }
@@ -161,7 +159,7 @@ body {
 .ruta-run .ruta-move-x,
 .ruta-run .ruta-move-y {
   animation-duration: 3.6s;
-  animation-delay: 0.3s;
+  animation-delay: 0s;
   animation-fill-mode: both;
   /* Arranca con suavidad y frena largo en cada parada */
   animation-timing-function: cubic-bezier(0.5, 0, 0.15, 1);
@@ -170,9 +168,9 @@ body {
 .ruta-run .ruta-fill-y { animation-name: ruta-fill-y; }
 .ruta-run .ruta-move-x { animation-name: ruta-move-x; }
 .ruta-run .ruta-move-y { animation-name: ruta-move-y; }
-.ruta-run .ruta-truck { animation: ruta-truck 3.6s ease-out 0.3s both; }
-.ruta-run .ruta-wheel { animation: ruta-wheel 3.6s cubic-bezier(0.5, 0, 0.15, 1) 0.3s both; }
-.ruta-run .ruta-heart { animation: ruta-heart 3.6s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; }
+.ruta-run .ruta-truck { animation: ruta-truck 3.6s ease-out both; }
+.ruta-run .ruta-wheel { animation: ruta-wheel 3.6s cubic-bezier(0.5, 0, 0.15, 1) both; }
+.ruta-run .ruta-heart { animation: ruta-heart 3.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 /* Cada parada se enciende cuando llega la caja (--d viene de ProcessRoute.tsx) */
 .ruta-stop,
