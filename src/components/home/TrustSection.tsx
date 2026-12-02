@@ -50,11 +50,11 @@ export const TrustAndFaqRow: React.FC = () => {
                   sizes="(max-width: 768px) 100vw, 33vw"
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0E283F]/85 via-transparent to-transparent"></div>
-                <div className="absolute bottom-3 left-3 right-3 text-xs text-white font-medium">
-                  «Sabemos el esfuerzo que hay detrás de cada paquete».
-                </div>
               </div>
+
+              <p className="border-l-2 border-[#7BA029] pl-3 text-sm sm:text-base font-semibold text-[#0E283F] leading-snug text-pretty">
+                Sabemos el esfuerzo que hay detrás de cada paquete.
+              </p>
             </div>
 
             <div className="space-y-2 pt-2 text-xs text-slate-700 border-t border-[#E8E1D5]">
