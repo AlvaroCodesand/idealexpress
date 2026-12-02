@@ -6,7 +6,7 @@ import AgentesClient from "./AgentesClient";
 export const metadata: Metadata = {
   title: "Directorio de Tiendas y Agentes Aliados en Wisconsin | Ideal Express",
   description:
-    "Encuentra la tienda hispana aliada más cercana en Milwaukee, Racine, Sheboygan y Caledonia para entregar tu caja a México. Mapa interactivo, direcciones y horarios.",
+    "Encuentra la tienda hispana aliada más cercana en Wisconsin para entregar tu caja a México. Mapa interactivo, direcciones y horarios.",
   keywords: [
     "tiendas para enviar cajas a méxico milwaukee",
     "agentes paquetería wisconsin",

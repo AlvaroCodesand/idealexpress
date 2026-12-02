@@ -36,7 +36,7 @@ export default function ContactoClient() {
           Contacto y Bodega Matriz
         </h1>
         <p className="text-sm text-slate-700 leading-relaxed text-pretty">
-          Información oficial confirmada de Ideal Express en Milwaukee, Wisconsin.
+          Información oficial confirmada de Ideal Express en Wisconsin.
         </p>
       </div>
 
