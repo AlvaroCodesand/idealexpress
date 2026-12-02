@@ -74,7 +74,7 @@ export const AboutSection: React.FC = () => {
                   </div>
                   <div className="text-right">
                     <span className="text-[11px] font-mono uppercase text-slate-600 block">Red de Tiendas</span>
-                    <strong className="text-lg font-mono font-extrabold text-[#3E5C10] block">15+ Sucursales</strong>
+                    <strong className="text-lg font-mono font-extrabold text-[#3E5C10] block">15 Sucursales</strong>
                   </div>
                 </div>
               </div>
@@ -89,7 +89,7 @@ export const AboutSection: React.FC = () => {
                 </div>
                 <div className="text-right">
                   <span className="text-[11px] font-mono uppercase text-slate-600 block">Red de Tiendas</span>
-                  <strong className="text-base font-mono font-extrabold text-[#3E5C10] block">15+ Sucursales</strong>
+                  <strong className="text-base font-mono font-extrabold text-[#3E5C10] block">15 Sucursales</strong>
                 </div>
               </div>
             </div>
