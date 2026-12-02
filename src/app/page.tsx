@@ -4,6 +4,7 @@ import { HeroSection } from "@/components/home/HeroSection";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { AboutSection } from "@/components/home/AboutSection";
 import { DeliverySection, FaqSection } from "@/components/home/TrustSection";
+import { FaqJsonLd } from "@/components/seo/JsonLd";
 
 export const metadata: Metadata = {
   title: "Ideal Express | Envíos y Paquetería a todo México desde Wisconsin",
@@ -40,6 +41,7 @@ export default function HomePage() {
 
       {/* 5. Preguntas frecuentes */}
       <FaqSection />
+      <FaqJsonLd />
     </div>
   );
 }

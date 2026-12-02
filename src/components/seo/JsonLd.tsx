@@ -1,4 +1,5 @@
 import React from "react";
+import { PREGUNTAS } from "@/components/home/preguntas";
 import { APP_CONFIG } from "@/constants/config";
 
 export const LocalBusinessJsonLd: React.FC = () => {
@@ -78,29 +79,15 @@ export const LocalBusinessJsonLd: React.FC = () => {
 };
 
 export const FaqJsonLd: React.FC = () => {
+  // Las mismas preguntas que se ven en la portada (Google pide que coincidan).
   const schema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "¿Cuánto tarda mi envío en llegar a México?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text":
-            "El tiempo estimado es de 2 a 3 semanas, desde que entregas tu caja en la tienda hasta que llega al domicilio de tu familia.",
-        },
-      },
-      {
-        "@type": "Question",
-        "name": "¿Qué artículos están permitidos enviar a México?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text":
-            "Ropa y calzado (nuevo o usado limpio), juguetes, cobijas, artículos del hogar, enseres de cocina no eléctricos y despensa seca envasada. Están prohibidos armas, medicamentos controlados, dinero en efectivo y perecederos.",
-        },
-      },
-    ],
+    "mainEntity": PREGUNTAS.map((p) => ({
+      "@type": "Question",
+      "name": p.title,
+      "acceptedAnswer": { "@type": "Answer", "text": p.content },
+    })),
   };
 
   return (

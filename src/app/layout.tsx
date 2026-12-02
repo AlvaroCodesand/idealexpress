@@ -5,7 +5,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { WhatsAppFloat } from "@/components/layout/WhatsAppFloat";
-import { LocalBusinessJsonLd, FaqJsonLd } from "@/components/seo/JsonLd";
+import { LocalBusinessJsonLd } from "@/components/seo/JsonLd";
 
 const fontDisplay = Archivo({
   variable: "--font-display",
@@ -113,7 +113,6 @@ export default function RootLayout({
     >
       <head>
         <LocalBusinessJsonLd />
-        <FaqJsonLd />
       </head>
       <body className="min-h-full flex flex-col bg-[#FAF8F5] text-[#0A1928] font-sans selection:bg-[#7BA029] selection:text-white">
         {/* <SeasonAlert /> Preservado en código */}
