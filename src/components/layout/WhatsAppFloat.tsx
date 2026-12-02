@@ -30,12 +30,12 @@ export const WhatsAppFloat: React.FC = () => {
       href={waUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex items-center justify-center gap-2.5 bg-[#3E5C10] hover:bg-[#4E7016] text-white font-bold p-3 sm:py-3 sm:px-4.5 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 group focus:outline-hidden border border-[#8FB838]/50"
+      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex items-center justify-center gap-2.5 bg-[#8FB838] hover:bg-[#7BA029] text-[#0E283F] font-bold p-3 sm:py-3 sm:px-4.5 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 group focus:outline-hidden border border-[#7BA029]"
       aria-label="Atención por WhatsApp"
       title="Contactar por WhatsApp"
     >
-      <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 text-white" />
-      <span className="hidden sm:inline text-sm font-semibold tracking-wide">WhatsApp</span>
+      <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 text-[#0E283F]" />
+      <span className="hidden sm:inline text-sm font-semibold tracking-wide font-bold">WhatsApp</span>
     </a>
   );
 };
