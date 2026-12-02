@@ -44,11 +44,11 @@ export const TrustAndFaqRow: React.FC = () => {
 
               <div className="relative h-48 sm:h-52 w-full rounded-2xl overflow-hidden bg-slate-900">
                 <Image
-                  src="/images/tienda-envio.webp"
-                  alt="Una clienta entrega su caja de Ideal Express en el mostrador de una tienda del barrio y el agente la registra en su celular"
+                  src="/images/familia-caja.webp"
+                  alt="Una abuela abre en su cocina una caja de Ideal Express junto a su hija y sus nietos, que saludan por videollamada a quien la envió"
                   fill
                   sizes="(max-width: 768px) 100vw, 33vw"
-                  className="object-cover"
+                  className="object-cover object-[center_62%]"
                 />
               </div>
 

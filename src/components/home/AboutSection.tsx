@@ -62,16 +62,16 @@ export const AboutSection: React.FC = () => {
           <div className="lg:col-span-5 space-y-3">
             <div className="relative h-[280px] sm:h-[460px] w-full rounded-3xl overflow-hidden shadow-xl sm:shadow-2xl border border-[#E8E1D5] bg-[#0E283F]">
               <Image
-                src="/images/familia-caja.webp"
-                alt="Una abuela abre en su cocina una caja de Ideal Express junto a su hija y sus nietos, que saludan por videollamada a quien la envió"
+                src="/images/tienda-envio.webp"
+                alt="Una clienta entrega su caja de Ideal Express en el mostrador de una tienda del barrio y el agente la registra en su celular"
                 fill
                 sizes="(max-width: 1024px) 100vw, 40vw"
-                className="object-cover"
+                className="object-cover object-[60%_center]"
               />
-              <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-[#0E283F]/85 via-transparent to-transparent"></div>
+              <div className="hidden sm:block absolute inset-0 bg-gradient-to-b from-[#0E283F]/70 via-transparent to-transparent"></div>
 
-              {/* Insignia Flotante en Desktop */}
-              <div className="hidden sm:block absolute bottom-6 left-6 right-6 p-4 rounded-xl bg-white/95 backdrop-blur-md border border-white/40 shadow-lg text-[#0E283F]">
+              {/* Insignia flotante en computadora: arriba, para no tapar la caja */}
+              <div className="hidden sm:block absolute top-6 left-6 right-6 p-4 rounded-xl bg-white/95 backdrop-blur-md border border-white/40 shadow-lg text-[#0E283F]">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-[11px] font-mono uppercase text-slate-600 block">Trayectoria Oficial</span>
