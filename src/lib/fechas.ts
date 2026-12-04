@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** Fechas del portal. Las tiendas están en Wisconsin: "hoy" y "un día" son de America/Chicago. */
 export const ZONA_TIENDAS = "America/Chicago";
 
@@ -33,21 +35,31 @@ export function diaSiguiente(dia: string): string {
 
 export type RangoFechas = { desde?: string; hasta?: string };
 
-/**
- * Revisa el rango de la descarga. Las dos fechas son opcionales (vacío = sin límite de ese
- * lado), deben existir, no pueden ser después de hoy y "desde" no puede ser después de "hasta".
- */
+/** Un día opcional del rango: vacío = sin límite; si viene, debe existir y no ser después de hoy. */
+function diaOpcional(campo: "Desde" | "Hasta", hoy: string) {
+  return z.preprocess(
+    (v) => (typeof v === "string" && v.trim() ? v.trim() : undefined),
+    z
+      .string()
+      .refine(esDiaValido, { message: `La fecha «${campo}» no es válida.`, abort: true })
+      .refine((d) => d <= hoy, `La fecha «${campo}» no puede ser después de hoy.`)
+      .optional()
+  );
+}
+
+/** Rango de la descarga: las dos fechas son opcionales y «Desde» no puede ser después de «Hasta». */
+export function rangoFechasSchema(hoy: string = hoyEnTiendas()) {
+  return z
+    .object({ desde: diaOpcional("Desde", hoy), hasta: diaOpcional("Hasta", hoy) })
+    .refine((r) => !r.desde || !r.hasta || r.desde <= r.hasta, "«Desde» no puede ser después de «Hasta».");
+}
+
+/** Revisa el rango con el esquema de zod y devuelve el primer motivo de error, listo para mostrar. */
 export function validarRango(
   desde: string | null | undefined,
   hasta: string | null | undefined,
   hoy: string = hoyEnTiendas()
 ): { ok: true; rango: RangoFechas } | { ok: false; error: string } {
-  const d = desde?.trim() || undefined;
-  const h = hasta?.trim() || undefined;
-  if (d && !esDiaValido(d)) return { ok: false, error: "La fecha «Desde» no es válida." };
-  if (h && !esDiaValido(h)) return { ok: false, error: "La fecha «Hasta» no es válida." };
-  if (d && d > hoy) return { ok: false, error: "La fecha «Desde» no puede ser después de hoy." };
-  if (h && h > hoy) return { ok: false, error: "La fecha «Hasta» no puede ser después de hoy." };
-  if (d && h && d > h) return { ok: false, error: "«Desde» no puede ser después de «Hasta»." };
-  return { ok: true, rango: { desde: d, hasta: h } };
+  const r = rangoFechasSchema(hoy).safeParse({ desde, hasta });
+  return r.success ? { ok: true, rango: r.data } : { ok: false, error: r.error.issues[0].message };
 }
