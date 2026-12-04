@@ -9,17 +9,20 @@ import { getSession, unauthorized } from "@/lib/auth";
 import { folioTokenSchema, validateShipmentInput } from "@/lib/validation";
 
 // GET: Consultar un envío específico o buscar en el manifiesto general
+// Cada tienda ve solo sus envíos (decisión del 2026-12-04): la tienda sale de la sesión
+// y lo que pida la URL (agentId) se ignora. El QR de una caja va aparte (/api/cajas).
 export async function GET(request: NextRequest) {
-  if (!getSession(request)) return unauthorized();
+  const session = getSession(request);
+  if (!session) return unauthorized();
   try {
     const searchParams = request.nextUrl.searchParams;
     const id = searchParams.get("id");
     const q = searchParams.get("q") || undefined;
-    const agentId = searchParams.get("agentId") || undefined;
 
     if (id) {
       const shipment = getShipmentFromDb(id);
-      if (!shipment) {
+      // El de otra tienda responde igual que uno que no existe: no confirma que exista.
+      if (!shipment || shipment.agentId !== session.sucursalId) {
         return NextResponse.json(
           { success: false, error: "Envío no encontrado" },
           { status: 404 }
@@ -29,7 +32,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Listar y filtrar envíos
-    const shipments = getAllShipmentsFromDb(q, agentId);
+    const shipments = getAllShipmentsFromDb(q, session.sucursalId);
     return NextResponse.json({
       success: true,
       total: shipments.length,

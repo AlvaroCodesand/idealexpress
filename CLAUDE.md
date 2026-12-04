@@ -22,7 +22,8 @@ Sitio público y portal de agentes de Ideal Express (paquetería de Milwaukee a 
 ## Portal de agentes (`/portal`)
 
 - **Login:** un PIN por sucursal (hash scrypt, `src/lib/pin.ts`) y cookie de sesión firmada (`src/lib/session.ts`), con tope de intentos. Hoy solo existe el PIN de prueba `ideal2026` de El Correcaminos Multiservicios; los reales se generan con `scripts/generate-pins.mjs` (instrucciones en `scripts/pins-produccion.md`), que desactiva el de prueba.
-- **Recibo y cajas:** todos los agentes ven todos los envíos. Un recibo lleva N cajas; cada caja tiene su código (`BC-20001-2`) y un QR opaco con historial de escaneos.
+- **Quién ve qué:** cada tienda ve solo sus envíos (la API toma la tienda de la sesión e ignora `agentId`); los remitentes se comparten entre tiendas y el QR de una caja lo abre cualquier sesión.
+- **Recibo y cajas:** un recibo lleva N cajas; cada caja tiene su código (`BC-20001-2`) y un QR opaco con historial de escaneos.
 - **Numeración:** el número de caja se aparta al abrir `/portal/captura` (tabla `folios_reservados`, token por pantalla en `sessionStorage`); un número apartado que no se usa se salta. La serie del sistema empieza en 20001 en todas las sucursales (`INICIO_SERIE` en `src/lib/db/envios.ts`) para no mezclarse con los números del Excel histórico (máximo 12793), y nunca repite uno de ellos. Guardar con el mismo token y los mismos datos devuelve el envío ya guardado; con otros datos (pestaña duplicada) se guarda como otro envío.
 - **Validación** (`src/lib/validation.ts`): zod para el correo, libphonenumber-js para teléfonos (EE.UU., México o `+código`) y postal-codes-js para códigos postales (remitente de EE.UU., destinatario de México). Teléfono y correo del remitente son opcionales.
 - **Remitentes:** mismo teléfono y nombre ≥ 85 % parecido = la misma persona; sin teléfono solo se une el nombre exacto. La libreta guarda todos los destinatarios, el más reciente primero.

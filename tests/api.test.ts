@@ -238,24 +238,6 @@ describe("captura con sesión", () => {
     expect(broken.status).toBe(400);
   });
 
-  it("todos los agentes ven todos los envíos, sin importar la sucursal de la sesión", async () => {
-    const db = globals.idealDb ?? (await import("@/lib/db/connection")).getDb();
-    // Un segundo login real para otra sucursal.
-    const { hashPin } = await import("@/lib/pin");
-    db.prepare("INSERT INTO agentes (id, sucursal_id, nombre, pin_hash) VALUES ('LG-AG-02','AG-02','Rivera',?)").run(
-      hashPin("RIVERA2026")
-    );
-    const c1 = await sessionCookie("AG-01");
-    const c2 = await sessionCookie("AG-02", "RIVERA2026");
-    await routes.envios.POST(req("POST", "/api/envios", { cookie: c1, body: validBody() }));
-    await routes.envios.POST(req("POST", "/api/envios", { cookie: c2, body: validBody() }));
-
-    const list = await json(await routes.envios.GET(req("GET", "/api/envios", { cookie: c2 })));
-    expect(list.data.map((s: { folio: string }) => s.folio).sort()).toEqual(["CM-20001", "R-20001"]);
-    const filtered = await json(await routes.envios.GET(req("GET", "/api/envios?agentId=AG-01", { cookie: c2 })));
-    expect(filtered.data).toHaveLength(1);
-  });
-
   it("all=true sirve para los menús: incluye tiendas ocultas pero sin contacto, domicilio ni teléfono", async () => {
     const publico = await json(await routes.agentes.GET(req("GET", "/api/agentes")));
     const menu = await json(await routes.agentes.GET(req("GET", "/api/agentes?all=true")));
@@ -285,6 +267,35 @@ describe("captura con sesión", () => {
     const res = await json(await routes.tarifas.GET(req("GET", "/api/tarifas", { cookie })));
     expect(res.total).toBe(8);
     expect(res.data.find((t: { medidas: string }) => t.medidas === "18x18x18").precioUSD).toBe(149);
+  });
+});
+
+describe("cada tienda ve solo sus envíos", () => {
+  it("el manifiesto y la consulta por id no entregan envíos de otra tienda; el QR sí abre", async () => {
+    const db = globals.idealDb ?? (await import("@/lib/db/connection")).getDb();
+    const { hashPin } = await import("@/lib/pin");
+    db.prepare("INSERT INTO agentes (id, sucursal_id, nombre, pin_hash) VALUES (?, ?, ?, ?)").run(
+      "LG-PRUEBA-AG-02", "AG-02", "Prueba AG-02", hashPin("otra2026")
+    );
+    const c1 = await sessionCookie("AG-01");
+    const c2 = await sessionCookie("AG-02", "otra2026");
+    const propio = (await json(await routes.envios.POST(req("POST", "/api/envios", { cookie: c1, body: validBody() })))).data;
+    const ajeno = (await json(await routes.envios.POST(req("POST", "/api/envios", { cookie: c2, body: validBody() })))).data;
+
+    // Pedir "todas" o la otra tienda en la URL no sirve: solo sale lo de la sesión.
+    const ids = async (url: string) =>
+      (await json(await routes.envios.GET(req("GET", url, { cookie: c1 })))).data.map((s: { id: string }) => s.id);
+    for (const url of ["/api/envios", "/api/envios?agentId=todos", "/api/envios?agentId=AG-02"]) {
+      expect(await ids(url)).toEqual([propio.id]);
+    }
+    expect(await ids(`/api/envios?q=${ajeno.folio}`)).toEqual([]);
+    // Por id o por folio, el de otra tienda es 404 (igual que uno que no existe).
+    expect((await routes.envios.GET(req("GET", `/api/envios?id=${propio.id}`, { cookie: c1 }))).status).toBe(200);
+    expect((await routes.envios.GET(req("GET", `/api/envios?id=${ajeno.id}`, { cookie: c1 }))).status).toBe(404);
+    expect((await routes.envios.GET(req("GET", `/api/envios?id=${ajeno.folio}`, { cookie: c1 }))).status).toBe(404);
+    // El QR de una caja de otra tienda sí se puede consultar (bodega, camión).
+    const cajaAjena = db.prepare("SELECT id FROM cajas WHERE envio_id = ?").get(ajeno.id) as { id: string };
+    expect((await routes.cajas.GET(req("GET", `/api/cajas/${cajaAjena.id}`, { cookie: c1 }), cajaParams(cajaAjena.id))).status).toBe(200);
   });
 });
 
