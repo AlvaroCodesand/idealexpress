@@ -55,44 +55,43 @@ export default function ManifiestoEnviosPage() {
   }, [searchQuery, desde, hasta]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-3 sm:space-y-6">
       {/* HEADER PRINCIPAL */}
-      <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-stone-200 shadow-xs flex flex-row items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="hidden sm:flex items-center gap-2 mb-1">
             <span className="w-2.5 h-2.5 rounded-full bg-[#3E5C10]"></span>
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#0E283F]">
               CONTROL CENTRAL DE CARGA
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-black text-[#0E283F]">
+          <h1 className="text-lg leading-tight sm:text-3xl font-display font-black text-[#0E283F]">
             Manifiesto y Cajas Registradas
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+        <div className="shrink-0">
           <Link
             href="/portal/captura"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#0E283F] hover:bg-[#183D61] text-white font-bold rounded-xl text-xs uppercase tracking-wider transition shadow-sm active:scale-95"
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 sm:px-6 sm:py-3 bg-[#0E283F] hover:bg-[#183D61] text-white font-bold rounded-xl text-xs uppercase tracking-wider transition shadow-sm active:scale-95"
           >
             <Plus size={16} className="text-[#8FB838]" />
             <span>Nueva Captura</span>
           </Link>
-
         </div>
       </div>
 
       {/* BARRA DE BÚSQUEDA Y FILTROS */}
-      <div className="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs space-y-4">
+      <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-stone-200 shadow-xs space-y-3 sm:space-y-4">
         <div className="flex flex-col md:flex-row items-center gap-4">
           <div className="relative flex-1 w-full">
             <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Buscar por Número de Caja (ej. BC-1306), Folio, Remitente, Destinatario, Ciudad..."
+              placeholder="Buscar caja, nombre o ciudad"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 text-xs sm:text-sm border-2 border-stone-200 focus:border-[#0E283F] rounded-xl bg-[#FAF8F5] focus:outline-hidden font-medium text-slate-900 placeholder:text-slate-600"
+              className="w-full pl-10 pr-4 py-2.5 sm:py-3 text-xs sm:text-sm border-2 border-stone-200 focus:border-[#0E283F] rounded-xl bg-[#FAF8F5] focus:outline-hidden font-medium text-slate-900 placeholder:text-slate-600"
             />
             {searchQuery && (
               <button
@@ -340,7 +339,7 @@ function FiltroFechasYDescarga({
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-3 pt-3 border-t border-stone-100">
+    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-2 sm:gap-3 pt-3 border-t border-stone-100">
       <label className="text-xs font-bold text-slate-700">
         Desde
         <input
@@ -351,7 +350,7 @@ function FiltroFechasYDescarga({
             setDesde(e.target.value);
             setAvisoDescarga(null);
           }}
-          className="block mt-1 px-3 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
+          className="block w-full mt-1 px-2.5 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
         />
       </label>
       <label className="text-xs font-bold text-slate-700">
@@ -365,20 +364,20 @@ function FiltroFechasYDescarga({
             setHasta(e.target.value);
             setAvisoDescarga(null);
           }}
-          className="block mt-1 px-3 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
+          className="block w-full mt-1 px-2.5 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
         />
       </label>
       <button
         type="button"
         onClick={handleExportCSV}
         disabled={descargando}
-        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#EBF3DC] hover:bg-[#d8e8c0] text-[#3E5C10] font-bold rounded-xl text-xs uppercase tracking-wider transition border border-[#7BA029]/40 cursor-pointer shadow-xs active:scale-95 disabled:opacity-60"
+        className="col-span-2 inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#EBF3DC] hover:bg-[#d8e8c0] text-[#3E5C10] font-bold rounded-xl text-xs uppercase tracking-wider transition border border-[#7BA029]/40 cursor-pointer shadow-xs active:scale-95 disabled:opacity-60"
       >
         <FileSpreadsheet size={16} />
         <span>{descargando ? "Descargando…" : desde || hasta ? "Descargar fechas elegidas" : "Descargar todo"}</span>
       </button>
       {aviso && (
-        <p role="alert" className="basis-full text-xs font-bold text-rose-700">
+        <p role="alert" className="col-span-2 basis-full text-xs font-bold text-rose-700">
           {aviso}
         </p>
       )}
