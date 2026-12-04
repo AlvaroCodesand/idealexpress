@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Agent, Client, Recipient } from "@/types";
 import { ACTIVE_AGENT_KEY, apiFetch } from "@/lib/apiClient";
 import { separarTelefonos } from "@/lib/phone";
+import { leerMonto } from "@/lib/money";
 import {
   Store,
   User,
@@ -206,17 +207,26 @@ function CapturaEnvioContent() {
   const [costDescuento, setCostDescuento] = useState<string>("");
   // El total se suma solo; si el agente lo cambia a mano, manda su número (decisión: el agente decide el total).
   const [totalManual, setTotalManual] = useState<string | null>(null);
+  // Montos escritos a mano: aceptan coma decimal ("50,50"); lo que no es monto no se suma y se avisa.
+  const m = (texto: string) => leerMonto(texto) ?? 0;
   const sumaCostos =
-    (parseFloat(costEnvio) || 0) +
-    (parseFloat(costCaja) || 0) +
-    (parseFloat(insuranceCost) || 0) +
-    (parseFloat(sobrepesoTotal) || 0) +
-    (parseFloat(tvCost) || 0) +
-    (parseFloat(costPaleta) || 0) -
-    (parseFloat(costDescuento) || 0);
+    m(costEnvio) + m(costCaja) + m(insuranceCost) + m(sobrepesoTotal) + m(tvCost) + m(costPaleta) - m(costDescuento);
   const sumaTexto = sumaCostos > 0 ? sumaCostos.toFixed(2) : "";
   const costTotal = totalManual ?? sumaTexto;
-  const totalAjustado = totalManual !== null && (parseFloat(totalManual) || 0) !== (parseFloat(sumaTexto) || 0);
+  const totalAjustado = totalManual !== null && m(totalManual) !== m(sumaTexto);
+  const montosInvalidos = Object.entries({
+    Envío: costEnvio,
+    Caja: costCaja,
+    Aseguranza: insuranceCost,
+    "Valor declarado": insuranceValue,
+    Sobrepeso: sobrepesoTotal,
+    TV: tvCost,
+    Paleta: costPaleta,
+    Descuento: costDescuento,
+    Total: costTotal,
+  })
+    .filter(([, texto]) => leerMonto(texto) === null)
+    .map(([campo]) => campo);
 
   // 6. Aceptación de términos y condiciones (el cliente firma la hoja impresa)
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -386,6 +396,10 @@ function CapturaEnvioContent() {
       setAvisoGuardar(`Falta ${faltan.join(", ").replace(/, ([^,]*)$/, " y $1")}.`);
       return;
     }
+    if (montosInvalidos.length > 0) {
+      setAvisoGuardar(`Revisa ${montosInvalidos.length > 1 ? "los montos" : "el monto"}: ${montosInvalidos.join(", ")}. Escribe solo números, por ejemplo 50.50.`);
+      return;
+    }
     if (!termsAccepted) {
       setAvisoGuardar("Falta marcar que el cliente aceptó los términos y condiciones.");
       termsRef.current?.focus();
@@ -421,16 +435,16 @@ function CapturaEnvioContent() {
             boxSize: `${dimX}x${dimY}x${dimZ}`,
             declaredContent,
             hasInsurance,
-            declaredValueUSD: parseFloat(insuranceValue) || 0,
-            shippingCostUSD: parseFloat(costEnvio) || 0,
-            insuranceCostUSD: parseFloat(insuranceCost) || 0,
-            boxPriceUSD: parseFloat(costCaja) || 0,
+            declaredValueUSD: m(insuranceValue),
+            shippingCostUSD: m(costEnvio),
+            insuranceCostUSD: m(insuranceCost),
+            boxPriceUSD: m(costCaja),
             tvSizeInches: tvSize || undefined,
-            tvPriceUSD: parseFloat(tvCost) || 0,
-            sobrepesoUSD: parseFloat(sobrepesoTotal) || 0,
-            paletaUSD: parseFloat(costPaleta) || 0,
-            discountUSD: parseFloat(costDescuento) || 0,
-            totalUSD: parseFloat(costTotal) || 0,
+            tvPriceUSD: m(tvCost),
+            sobrepesoUSD: m(sobrepesoTotal),
+            paletaUSD: m(costPaleta),
+            discountUSD: m(costDescuento),
+            totalUSD: m(costTotal),
             date,
           },
           cantidadCajas: parseInt(boxCount, 10) || 1,
@@ -1284,6 +1298,11 @@ function CapturaEnvioContent() {
                     className="w-36 px-2 py-1.5 bg-white border-2 border-black rounded text-right font-black text-xl text-[#0E283F]"
                   />
                 </div>
+                {montosInvalidos.length > 0 && (
+                  <p role="alert" className="mt-1.5 text-right font-mono text-[11px] text-rose-700">
+                    No es un monto válido: {montosInvalidos.join(", ")} (no se sumó)
+                  </p>
+                )}
                 {totalAjustado && (
                   <p className="mt-1.5 text-right font-mono text-[11px] text-amber-800">
                     Total ajustado a mano (la suma da ${sumaTexto || "0.00"}) ·{" "}
