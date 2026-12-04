@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Shipment, Agent } from "@/types";
-import { SEED_AGENTS } from "@/constants/seedData";
+import { Shipment } from "@/types";
 import { apiFetch } from "@/lib/apiClient";
 import { csvRow } from "@/lib/csv";
 import {
@@ -18,27 +17,15 @@ import {
 } from "lucide-react";
 
 export default function ManifiestoEnviosPage() {
-  const [agentsList, setAgentsList] = useState<Agent[]>(SEED_AGENTS);
   const [searchQuery, setSearchQuery] = useState("");
-  const [agentFilter, setAgentFilter] = useState("todos");
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetch("/api/agentes?all=true")
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-          setAgentsList(json.data);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const loadShipments = async (q = "", agent = "todos") => {
+  // Cada tienda ve solo sus envíos: la tienda la pone el servidor según la sesión.
+  const loadShipments = async (q = "") => {
     setLoading(true);
     try {
-      const url = `/api/envios?q=${encodeURIComponent(q)}&agentId=${encodeURIComponent(agent)}`;
+      const url = `/api/envios?q=${encodeURIComponent(q)}`;
       const res = await apiFetch(url);
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
@@ -53,10 +40,10 @@ export default function ManifiestoEnviosPage() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      loadShipments(searchQuery, agentFilter);
+      loadShipments(searchQuery);
     }, 200);
     return () => clearTimeout(timer);
-  }, [searchQuery, agentFilter]);
+  }, [searchQuery]);
 
   // Exportar manifiesto del camión a Excel / CSV con UTF-8 BOM
   const handleExportCSV = () => {
@@ -190,25 +177,6 @@ export default function ManifiestoEnviosPage() {
                 ✕
               </button>
             )}
-          </div>
-
-          {/* Filtro por Tienda / Agente */}
-          <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-            <span className="text-xs font-mono font-bold text-slate-500 uppercase shrink-0">
-              Tienda:
-            </span>
-            <select
-              value={agentFilter}
-              onChange={(e) => setAgentFilter(e.target.value)}
-              className="px-3 py-2.5 text-xs font-bold border border-stone-300 rounded-xl bg-white text-slate-800"
-            >
-              <option value="todos">Todas las tiendas</option>
-              {agentsList.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.storeName} ({a.city})
-                </option>
-              ))}
-            </select>
           </div>
         </div>
 
