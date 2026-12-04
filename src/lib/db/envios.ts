@@ -330,14 +330,13 @@ export type OpcionesLista = {
   limite?: number | null;
 };
 
-export function listShipments(
-  db: Database.Database,
+/** FROM y WHERE de los envíos del sistema con los filtros del manifiesto (lo comparten la lista y el conteo). */
+export function filtroEnvios(
   query?: string,
   sucursalId?: string,
-  { rango = {}, limite = 100 }: OpcionesLista = {}
-): Shipment[] {
-  let sql = `SELECT e.documento_json, e.estatus, e.created_at
-               FROM envios e JOIN sucursales s ON s.id = e.sucursal_id WHERE 1 = 1`;
+  rango: RangoFechas = {}
+): { desde: string; params: string[] } {
+  let sql = "FROM envios e JOIN sucursales s ON s.id = e.sucursal_id WHERE 1 = 1";
   const params: string[] = [];
 
   if (sucursalId && sucursalId !== "todos") {
@@ -370,8 +369,17 @@ export function listShipments(
     sql += " AND e.created_at < ?";
     params.push(inicioDelDiaUtc(diaSiguiente(rango.hasta)));
   }
+  return { desde: sql, params };
+}
 
-  sql += " ORDER BY e.created_at DESC, e.rowid DESC";
+export function listShipments(
+  db: Database.Database,
+  query?: string,
+  sucursalId?: string,
+  { rango = {}, limite = 100 }: OpcionesLista = {}
+): Shipment[] {
+  const f = filtroEnvios(query, sucursalId, rango);
+  let sql = `SELECT e.documento_json, e.estatus, e.created_at ${f.desde} ORDER BY e.created_at DESC, e.rowid DESC`;
   if (limite !== null) sql += ` LIMIT ${Math.max(1, Math.floor(limite))}`;
-  return (db.prepare(sql).all(...params) as EnvioRow[]).map(rowToShipment);
+  return (db.prepare(sql).all(...f.params) as EnvioRow[]).map(rowToShipment);
 }

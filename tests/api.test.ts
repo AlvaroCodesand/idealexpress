@@ -314,7 +314,19 @@ describe("descarga del manifiesto por fechas", () => {
     const bajar = async (qs: string) => routes.envios.GET(req("GET", `/api/envios?descarga=1${qs}`, { cookie }));
     const todo = await json(await bajar(""));
     expect(todo.total).toBe(132); // 130 + sin fecha + el de hoy; nada de AG-02
-    expect((await json(await routes.envios.GET(req("GET", "/api/envios", { cookie })))).data).toHaveLength(100);
+    // En pantalla va de 25 en 25, con el total de envíos y de cajas; "Ver más" pide la siguiente página.
+    const p1 = await json(await routes.envios.GET(req("GET", "/api/envios", { cookie })));
+    expect(p1.data).toHaveLength(25);
+    expect(p1.total).toBe(132);
+    expect(p1.cajas).toBe(132); // el del sistema lleva 1 caja; los del Excel sin cantidad cuentan 1
+    const ultima = await json(await routes.envios.GET(req("GET", "/api/envios?saltar=125", { cookie })));
+    expect(ultima.data).toHaveLength(7);
+    const vistos = new Set<string>();
+    for (let saltar = 0; saltar < 132; saltar += 25) {
+      const pag = await json(await routes.envios.GET(req("GET", `/api/envios?saltar=${saltar}`, { cookie })));
+      pag.data.forEach((s: { id: string }) => vistos.add(s.id));
+    }
+    expect(vistos.size).toBe(132); // sin repetir ni saltarse ninguno
 
     const enero = await json(await bajar("&desde=2026-01-01&hasta=2026-01-31"));
     expect(enero.total).toBe(43);
@@ -325,7 +337,9 @@ describe("descarga del manifiesto por fechas", () => {
 
     // La lista en pantalla usa las mismas fechas (con su tope de 100) y se combina con el buscador.
     const lista = async (qs: string) => json(await routes.envios.GET(req("GET", `/api/envios?${qs}`, { cookie })));
-    expect((await lista("desde=2026-01-01&hasta=2026-01-31")).data).toHaveLength(43);
+    const ene = await lista("desde=2026-01-01&hasta=2026-01-31");
+    expect(ene.data).toHaveLength(25);
+    expect(ene.total).toBe(43);
     expect((await lista("desde=2026-01-01&hasta=2026-01-31&q=CM-3")).data.map((s: { folio: string }) => s.folio)).toContain("CM-3");
     expect((await lista("desde=2026-02-01&hasta=2026-02-28&q=CM-3")).data.map((s: { folio: string }) => s.folio)).not.toContain("CM-3");
     expect((await routes.envios.GET(req("GET", "/api/envios?desde=2999-01-01", { cookie }))).status).toBe(400);

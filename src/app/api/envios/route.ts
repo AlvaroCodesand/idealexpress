@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   ShipmentError,
+  countShipmentsFromDb,
   createShipmentInDb,
   getAllShipmentsFromDb,
   getShipmentFromDb,
@@ -10,6 +11,9 @@ import { folioTokenSchema, validateShipmentInput } from "@/lib/validation";
 import { validarRango } from "@/lib/fechas";
 
 // GET: Consultar un envío específico o buscar en el manifiesto general
+/** Envíos por página en la lista del manifiesto. */
+const POR_PAGINA = 25;
+
 // Cada tienda ve solo sus envíos (decisión del 2026-12-04): la tienda sale de la sesión
 // y lo que pida la URL (agentId) se ignora. El QR de una caja va aparte (/api/cajas).
 export async function GET(request: NextRequest) {
@@ -40,13 +44,17 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, total: todos.length, data: todos });
     }
 
-    // Listar y filtrar envíos (en pantalla, máximo 100), también por fechas
+    // Lista en pantalla, de 25 en 25 ("Ver más" pide la siguiente con ?saltar=25, 50…),
+    // con el total de envíos y de cajas que cumplen los filtros.
     const r = validarRango(searchParams.get("desde"), searchParams.get("hasta"));
     if (!r.ok) return NextResponse.json({ success: false, error: r.error }, { status: 400 });
-    const shipments = getAllShipmentsFromDb(q, session.sucursalId, { rango: r.rango });
+    const saltar = Math.max(0, Number.parseInt(searchParams.get("saltar") ?? "0", 10) || 0);
+    const shipments = getAllShipmentsFromDb(q, session.sucursalId, { rango: r.rango, limite: POR_PAGINA, saltar });
+    const conteo = countShipmentsFromDb(q, session.sucursalId, r.rango);
     return NextResponse.json({
       success: true,
-      total: shipments.length,
+      total: conteo.envios,
+      cajas: conteo.cajas,
       data: shipments,
     });
   } catch (err: unknown) {
