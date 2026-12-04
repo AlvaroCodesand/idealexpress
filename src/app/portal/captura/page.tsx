@@ -16,7 +16,6 @@ import {
   MapPin,
   RotateCcw,
   LogOut,
-  Calculator,
   X,
 } from "lucide-react";
 
@@ -204,7 +203,19 @@ function CapturaEnvioContent() {
   const [costCaja, setCostCaja] = useState<string>("");
   const [costPaleta, setCostPaleta] = useState<string>("");
   const [costDescuento, setCostDescuento] = useState<string>("");
-  const [costTotal, setCostTotal] = useState<string>("");
+  // El total se suma solo; si el agente lo cambia a mano, manda su número (decisión: el agente decide el total).
+  const [totalManual, setTotalManual] = useState<string | null>(null);
+  const sumaCostos =
+    (parseFloat(costEnvio) || 0) +
+    (parseFloat(costCaja) || 0) +
+    (parseFloat(insuranceCost) || 0) +
+    (parseFloat(sobrepesoTotal) || 0) +
+    (parseFloat(tvCost) || 0) +
+    (parseFloat(costPaleta) || 0) -
+    (parseFloat(costDescuento) || 0);
+  const sumaTexto = sumaCostos > 0 ? sumaCostos.toFixed(2) : "";
+  const costTotal = totalManual ?? sumaTexto;
+  const totalAjustado = totalManual !== null && (parseFloat(totalManual) || 0) !== (parseFloat(sumaTexto) || 0);
 
   // 6. Aceptación de términos y condiciones (el cliente firma la hoja impresa)
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -346,20 +357,7 @@ function CapturaEnvioContent() {
     setCostCaja("");
     setCostPaleta("");
     setCostDescuento("");
-    setCostTotal("");
-  };
-
-  // Botón opcional de suma rápida si el agente no quiere sumar en calculadora manual
-  const handleAutoSum = () => {
-    const envio = parseFloat(costEnvio) || 0;
-    const caja = parseFloat(costCaja) || 0;
-    const aseg = parseFloat(insuranceCost) || 0;
-    const sobrepeso = parseFloat(sobrepesoTotal) || 0;
-    const tv = parseFloat(tvCost) || 0;
-    const paleta = parseFloat(costPaleta) || 0;
-    const descuento = parseFloat(costDescuento) || 0;
-    const sum = envio + caja + aseg + sobrepeso + tv + paleta - descuento;
-    setCostTotal(sum > 0 ? sum.toFixed(2) : "0.00");
+    setTotalManual(null);
   };
 
   const handleSaveAndPrint = async (e: React.FormEvent) => {
@@ -1162,15 +1160,6 @@ function CapturaEnvioContent() {
                   <strong className="font-mono font-black text-xs uppercase text-black">
                     Costo Paquetería Regular:
                   </strong>
-                  <button
-                    type="button"
-                    onClick={handleAutoSum}
-                    className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-[#0E283F] bg-white px-2 py-0.5 rounded border border-stone-300 hover:bg-stone-100"
-                    title="Sumar valores automáticamente"
-                  >
-                    <Calculator size={12} />
-                    <span>Auto Sumar</span>
-                  </button>
                 </div>
 
                 <div className="space-y-2 font-mono text-xs">
@@ -1219,11 +1208,22 @@ function CapturaEnvioContent() {
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span>Sobrepeso / TV: +$</span>
+                    <span>Sobrepeso: +$</span>
                     <input
                       type="text"
-                      value={sobrepesoTotal || tvCost}
+                      value={sobrepesoTotal}
                       onChange={(e) => setSobrepesoTotal(e.target.value)}
+                      placeholder="0.00"
+                      className="w-28 px-2 py-1 bg-white border border-stone-300 rounded text-right"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span>TV: +$</span>
+                    <input
+                      type="text"
+                      value={tvCost}
+                      onChange={(e) => setTvCost(e.target.value)}
                       placeholder="0.00"
                       className="w-28 px-2 py-1 bg-white border border-stone-300 rounded text-right"
                     />
@@ -1261,11 +1261,19 @@ function CapturaEnvioContent() {
                     type="text"
                     required
                     value={costTotal}
-                    onChange={(e) => setCostTotal(e.target.value)}
+                    onChange={(e) => setTotalManual(e.target.value)}
                     placeholder="0.00"
                     className="w-36 px-2 py-1.5 bg-white border-2 border-black rounded text-right font-black text-xl text-[#0E283F]"
                   />
                 </div>
+                {totalAjustado && (
+                  <p className="mt-1.5 text-right font-mono text-[11px] text-amber-800">
+                    Total ajustado a mano (la suma da ${sumaTexto || "0.00"}) ·{" "}
+                    <button type="button" onClick={() => setTotalManual(null)} className="font-bold underline">
+                      Usar la suma
+                    </button>
+                  </p>
+                )}
               </div>
             </div>
           </div>
