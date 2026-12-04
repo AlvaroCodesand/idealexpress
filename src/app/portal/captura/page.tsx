@@ -839,11 +839,14 @@ function CapturaEnvioContent() {
                 <span>Destinatarios registrados de {selectedClient.fullName}:</span>
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 max-h-80 overflow-y-auto">
-                {selectedClient.recipients.map((rec) => {
-                  const isSelected = recipient.fullName === rec.fullName;
+                {selectedClient.recipients.map((rec, i) => {
+                  // Un cliente puede tener dos destinatarios con el mismo nombre (otro teléfono o dirección):
+                  // se marca solo el que coincide en nombre, teléfono y dirección.
+                  const isSelected =
+                    recipient.fullName === rec.fullName && recipient.phone === rec.phone && recipient.street === rec.street;
                   return (
                     <button
-                      key={rec.id || rec.fullName}
+                      key={rec.id ?? `${i}-${rec.fullName}`}
                       type="button"
                       onClick={() => handleSelectRecipient(rec)}
                       className={`text-left p-2.5 rounded-xl border transition flex items-start justify-between ${
