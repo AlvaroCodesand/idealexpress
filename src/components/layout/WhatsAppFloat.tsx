@@ -8,8 +8,9 @@ import { WhatsAppIcon } from "@/components/common/WhatsAppIcon";
 export const WhatsAppFloat: React.FC = () => {
   const pathname = usePathname();
 
-  // En Contacto la página ya tiene su botón grande de WhatsApp; en la impresión no va nada encima
-  if (pathname?.startsWith("/portal/impresion") || pathname === "/contacto") {
+  // Es para los clientes del sitio público: no va en el portal de agentes (tapaba campos de la
+  // captura en celular), y en Contacto la página ya tiene su botón grande de WhatsApp.
+  if (pathname?.startsWith("/portal") || pathname === "/contacto") {
     return null;
   }
 
