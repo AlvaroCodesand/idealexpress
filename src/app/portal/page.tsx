@@ -55,7 +55,8 @@ export default function PortalLoginPage() {
 
       localStorage.setItem(ACTIVE_AGENT_KEY, JSON.stringify(json.data));
       const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
-      router.push(next ?? "/portal/captura");
+      // El administrador no captura: entra al manifiesto de todas las tiendas.
+      router.push(next ?? (json.rol === "admin" ? "/portal/envios" : "/portal/captura"));
     } catch {
       setError("Error de conexión al validar credenciales.");
     } finally {
@@ -111,6 +112,7 @@ export default function PortalLoginPage() {
                   {agent.city ? ` (${agent.city})` : ""}
                 </option>
               ))}
+              <option value="ADMIN">Ideal Express (Administración)</option>
             </select>
           </div>
 

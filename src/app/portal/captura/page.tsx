@@ -246,6 +246,11 @@ function CapturaEnvioContent() {
         const res = await apiFetch("/api/sesion");
         if (!res.ok) return;
         const json = await res.json();
+        // El administrador no captura: su pantalla es el manifiesto.
+        if (json.rol === "admin") {
+          router.replace("/portal/envios");
+          return;
+        }
         if (alive && json.data) {
           const saved = localStorage.getItem(ACTIVE_AGENT_KEY);
           if (!saved || JSON.parse(saved).id !== json.data.id) {
@@ -265,7 +270,7 @@ function CapturaEnvioContent() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [router]);
   const suggestedPrice = tarifas.find((t) => t.medidas === `${dimX}x${dimY}x${dimZ}`)?.precioUSD;
 
   // Consulta predictiva a la API para autollenar Remitente

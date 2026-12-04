@@ -3,12 +3,14 @@
 import React, { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { Shipment } from "@/types";
-import { apiFetch } from "@/lib/apiClient";
+import { useRouter } from "next/navigation";
+import { ACTIVE_AGENT_KEY, apiFetch } from "@/lib/apiClient";
 import { csvRow } from "@/lib/csv";
 import { hoyEnTiendas, validarRango } from "@/lib/fechas";
 import {
   Search,
   Plus,
+  LogOut,
   Printer,
   FileSpreadsheet,
   Package,
@@ -23,14 +25,36 @@ export default function ManifiestoEnviosPage() {
   // Las fechas filtran la lista en pantalla y la descarga (vacío = sin límite; tope: hoy).
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
+  // El administrador ve todas las tiendas y puede elegir una; la tienda solo ve la suya.
+  const [rol, setRol] = useState<"tienda" | "admin" | null>(null);
+  const [tienda, setTienda] = useState("todos");
+  const [tiendas, setTiendas] = useState<Array<{ id: string; storeName: string; city: string }>>([]);
+  const router = useRouter();
+
+  useEffect(() => {
+    apiFetch("/api/sesion")
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.rol !== "admin") {
+          setRol("tienda");
+          return;
+        }
+        setRol("admin");
+        fetch("/api/agentes?all=true")
+          .then((r) => r.json())
+          .then((a) => Array.isArray(a.data) && setTiendas(a.data))
+          .catch(() => {});
+      })
+      .catch(() => {});
+  }, []);
 
   // Cada tienda ve solo sus envíos: la tienda la pone el servidor según la sesión.
   // Llega de 25 en 25; "Ver más" pide la siguiente página y la agrega abajo.
-  const loadShipments = async (q: string, d: string, h: string, saltar = 0) => {
+  const loadShipments = async (q: string, d: string, h: string, t: string, saltar = 0) => {
     if (saltar === 0) setLoading(true);
     else setCargandoMas(true);
     try {
-      const url = `/api/envios?${new URLSearchParams({ q, desde: d, hasta: h, saltar: String(saltar) })}`;
+      const url = `/api/envios?${new URLSearchParams({ q, desde: d, hasta: h, tienda: t, saltar: String(saltar) })}`;
       const res = await apiFetch(url);
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
@@ -49,10 +73,19 @@ export default function ManifiestoEnviosPage() {
     // Con un rango inválido no se consulta; el aviso lo muestra el bloque de fechas.
     if (!validarRango(desde, hasta).ok) return;
     const timer = setTimeout(() => {
-      loadShipments(searchQuery, desde, hasta);
+      loadShipments(searchQuery, desde, hasta, tienda);
     }, 200);
     return () => clearTimeout(timer);
-  }, [searchQuery, desde, hasta]);
+  }, [searchQuery, desde, hasta, tienda]);
+
+  const salir = async () => {
+    try {
+      await fetch("/api/sesion", { method: "DELETE", credentials: "same-origin" });
+    } finally {
+      localStorage.removeItem(ACTIVE_AGENT_KEY);
+      router.push("/portal");
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-3 sm:space-y-6">
@@ -71,13 +104,25 @@ export default function ManifiestoEnviosPage() {
         </div>
 
         <div className="shrink-0">
-          <Link
-            href="/portal/captura"
-            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 sm:px-6 sm:py-3 bg-[#0E283F] hover:bg-[#183D61] text-white font-bold rounded-xl text-xs uppercase tracking-wider transition shadow-sm active:scale-95"
-          >
-            <Plus size={16} className="text-[#8FB838]" />
-            <span>Nueva Captura</span>
-          </Link>
+          {rol === "tienda" && (
+            <Link
+              href="/portal/captura"
+              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 sm:px-6 sm:py-3 bg-[#0E283F] hover:bg-[#183D61] text-white font-bold rounded-xl text-xs uppercase tracking-wider transition shadow-sm active:scale-95"
+            >
+              <Plus size={16} className="text-[#8FB838]" />
+              <span>Nueva Captura</span>
+            </Link>
+          )}
+          {rol === "admin" && (
+            <button
+              type="button"
+              onClick={salir}
+              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 sm:px-6 sm:py-3 border border-stone-300 bg-white hover:bg-stone-50 text-[#0E283F] font-bold rounded-xl text-xs uppercase tracking-wider transition"
+            >
+              <LogOut size={16} />
+              <span>Salir</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -95,6 +140,7 @@ export default function ManifiestoEnviosPage() {
             />
             {searchQuery && (
               <button
+                aria-label="Borrar búsqueda"
                 onClick={() => setSearchQuery("")}
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-slate-400 hover:text-black"
               >
@@ -104,8 +150,27 @@ export default function ManifiestoEnviosPage() {
           </div>
         </div>
 
+        {rol === "admin" && (
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            Tienda
+            <select
+              value={tienda}
+              onChange={(e) => setTienda(e.target.value)}
+              className="flex-1 sm:flex-none min-w-0 px-3 py-2 border border-stone-300 rounded-xl bg-white text-xs font-bold text-slate-800"
+            >
+              <option value="todos">Todas las tiendas</option>
+              {tiendas.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.storeName}
+                  {t.city ? ` (${t.city})` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
         <Suspense fallback={<div className="h-[74px] pt-3 border-t border-stone-100" />}>
-          <FiltroFechasYDescarga desde={desde} hasta={hasta} setDesde={setDesde} setHasta={setHasta} />
+          <FiltroFechasYDescarga desde={desde} hasta={hasta} setDesde={setDesde} setHasta={setHasta} tienda={tienda} />
         </Suspense>
 
         {/* Contador: envíos (recibos) y cajas que cumplen los filtros */}
@@ -204,7 +269,7 @@ export default function ManifiestoEnviosPage() {
             <div className="text-center">
               <button
                 type="button"
-                onClick={() => loadShipments(searchQuery, desde, hasta, shipments.length)}
+                onClick={() => loadShipments(searchQuery, desde, hasta, tienda, shipments.length)}
                 disabled={cargandoMas}
                 className="px-6 py-2.5 rounded-xl border border-stone-300 bg-white text-xs font-bold text-[#0E283F] hover:bg-stone-50 disabled:opacity-60"
               >
@@ -227,11 +292,14 @@ function FiltroFechasYDescarga({
   hasta,
   setDesde,
   setHasta,
+  tienda,
 }: {
   desde: string;
   hasta: string;
   setDesde: (v: string) => void;
   setHasta: (v: string) => void;
+  /** Solo cuenta para el administrador; el servidor ignora este filtro en una tienda. */
+  tienda: string;
 }) {
   const [descargando, setDescargando] = useState(false);
   const [avisoDescarga, setAvisoDescarga] = useState<string | null>(null);
@@ -251,7 +319,7 @@ function FiltroFechasYDescarga({
     setDescargando(true);
     let envios: Shipment[];
     try {
-      const params = new URLSearchParams({ descarga: "1", desde, hasta });
+      const params = new URLSearchParams({ descarga: "1", desde, hasta, tienda });
       const res = await apiFetch(`/api/envios?${params}`);
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -331,7 +399,7 @@ function FiltroFechasYDescarga({
     link.setAttribute("href", url);
     link.setAttribute(
       "download",
-      `Manifiesto_Ideal_Express_${desde || hasta ? `${desde || "inicio"}_a_${hasta || hoy}` : `completo_${hoy}`}.csv`
+      `Manifiesto_Ideal_Express_${tienda !== "todos" ? `${tienda}_` : ""}${desde || hasta ? `${desde || "inicio"}_a_${hasta || hoy}` : `completo_${hoy}`}.csv`
     );
     document.body.appendChild(link);
     link.click();

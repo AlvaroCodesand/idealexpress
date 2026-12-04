@@ -61,6 +61,16 @@ deja de funcionar de inmediato.
 | `--out <archivo>` | Guarda además la tabla en un archivo (permisos 600). Solo fuera del contenedor; no sobrescribe |
 | `--keep-test` | No desactiva el agente de prueba |
 
+## Administrador (Ideal Express)
+
+Consulta y descarga los envíos de todas las tiendas y no captura. En el login se elige
+"Ideal Express (Administración)". No existe hasta crearlo; el PIN se muestra una sola vez:
+
+`docker compose exec web node scripts/crear-admin.mjs --nombre "Lawrence" --apply`
+
+Si pierde el PIN: `docker compose exec web node scripts/crear-admin.mjs --apply --rotate`
+(el anterior deja de servir y su sesión se cierra).
+
 ## Si algo sale mal
 
 - **"La base no tiene el esquema v2"**: la aplicación aún no ha arrancado con esta versión. Arráncala una vez y repite.
