@@ -297,7 +297,7 @@ describe("cajas y escaneo del QR", () => {
     }
   });
 
-  it("al escanear con sesión se ve el detalle y queda registrado quién y cuándo", async () => {
+  it("al escanear con sesión se ve el detalle y no se guarda el escaneo (historial: fase 2)", async () => {
     const cookie = await sessionCookie();
     const envio = await crearEnvio(cookie, 3);
     const segunda = envio.boxes[1];
@@ -309,14 +309,12 @@ describe("cajas y escaneo del QR", () => {
     expect(first.data.totalCajas).toBe(3);
     expect(first.data.hermanas.map((h: { codigo: string }) => h.codigo)).toEqual(["CM-20001-1", "CM-20001-2", "CM-20001-3"]);
     expect(first.data.shipment.recipient.fullName).toBe("José Daniel Reyes");
-    expect(first.data.escaneos).toHaveLength(1);
-    expect(first.data.escaneos[0].agente).toBe("Agente de prueba");
+    // Registro de origen: la tienda donde se capturó.
+    expect(first.data.shipment.agentName).toBeTruthy();
+    expect(first.data.escaneos).toHaveLength(0);
 
-    const second = await json(await routes.cajas.GET(req("GET", `/api/cajas/${segunda.id}`, { cookie }), cajaParams(segunda.id)));
-    expect(second.data.escaneos).toHaveLength(2);
-    // Las otras cajas del recibo no heredan el escaneo.
-    const other = await json(await routes.cajas.GET(req("GET", `/api/cajas/${envio.boxes[0].id}`, { cookie }), cajaParams(envio.boxes[0].id)));
-    expect(other.data.escaneos).toHaveLength(1);
+    await routes.cajas.GET(req("GET", `/api/cajas/${segunda.id}`, { cookie }), cajaParams(segunda.id));
+    expect(globals.idealDb!.prepare("SELECT COUNT(*) AS c FROM caja_eventos").get()).toEqual({ c: 0 });
   });
 
   it("una caja que no existe responde 404 y no registra nada", async () => {

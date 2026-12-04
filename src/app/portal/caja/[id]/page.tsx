@@ -7,6 +7,9 @@ import type { CajaDetalle } from "@/lib/db/cajas";
 import { apiFetch } from "@/lib/apiClient";
 import { Boxes, History, MapPin, Package, Printer, User } from "lucide-react";
 
+// Fase 2: guardar cada escaneo y mostrar su historial. Hoy la caja solo muestra su registro de origen.
+const MOSTRAR_HISTORIAL = false;
+
 function formatDate(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
@@ -38,7 +41,6 @@ function CajaContent() {
       setLoading(true);
       setError(null);
       try {
-        // Esta consulta registra el escaneo (quién y cuándo).
         const res = await apiFetch(`/api/cajas/${encodeURIComponent(cajaId)}`);
         if (res.status === 401) return; // apiFetch manda al login y regresa aquí
         if (res.status === 404) {
@@ -186,7 +188,8 @@ function CajaContent() {
         </section>
       )}
 
-      {/* Historial de escaneos */}
+      {/* Historial de escaneos: fase 2 (hoy no se registran los escaneos) */}
+      {MOSTRAR_HISTORIAL && (
       <section className="bg-white border border-stone-200 rounded-2xl p-5 space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-black text-[#0E283F] uppercase tracking-wide">
           <History size={16} className="text-[#7BA029]" /> Historial de escaneos
@@ -203,6 +206,7 @@ function CajaContent() {
           ))}
         </ul>
       </section>
+      )}
 
       <div className="flex flex-wrap gap-3 pt-2">
         <Link

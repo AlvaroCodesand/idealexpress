@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession, unauthorized } from "@/lib/auth";
 import { getCajaDetalleFromDb } from "@/lib/db";
 
-// GET: lo que se ve al escanear el QR de una caja. Requiere sesión y registra el escaneo.
+// GET: lo que se ve al escanear el QR de una caja. Requiere sesión.
+// Fase 2: registrar cada escaneo (quién y cuándo) pasando session.agenteId como segundo argumento.
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -12,7 +13,7 @@ export async function GET(
 
   try {
     const { id } = await params;
-    const caja = getCajaDetalleFromDb(id, session.agenteId);
+    const caja = getCajaDetalleFromDb(id);
     if (!caja) {
       return NextResponse.json({ success: false, error: "Caja no encontrada" }, { status: 404 });
     }
