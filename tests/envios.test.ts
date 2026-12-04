@@ -196,6 +196,16 @@ describe("consultar envíos", () => {
     expect(listShipments(db, "' OR 1=1 --")).toHaveLength(0);
   });
 
+  it("G2b: busca por el código de una caja, como sale en su etiqueta", () => {
+    const { db } = track(makeTestDb());
+    createShipment(db, validInput({ agentId: "AG-06", cantidadCajas: 3 }));
+    createShipment(db, validInput({ agentId: "AG-06" }));
+    expect(listShipments(db, "BC-20001-2").map((s) => s.folio)).toEqual(["BC-20001"]);
+    expect(listShipments(db, "bc-20001-3")).toHaveLength(1);
+    expect(listShipments(db, "BC-20001-4")).toHaveLength(0);
+    expect(listShipments(db, "BC-20002-1").map((s) => s.folio)).toEqual(["BC-20002"]);
+  });
+
   it("G4: el listado devuelve lo más reciente primero y se limita a 100", () => {
     const { db } = track(makeTestDb());
     for (let i = 0; i < 105; i++) createShipment(db, validInput({ agentId: "AG-06" }));

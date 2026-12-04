@@ -344,9 +344,12 @@ export function listShipments(
       e.remitente_nombre LIKE ? ESCAPE '\\' OR
       e.destinatario_nombre LIKE ? ESCAPE '\\' OR
       e.destinatario_ciudad LIKE ? ESCAPE '\\' OR
-      e.destinatario_estado LIKE ? ESCAPE '\\'
+      e.destinatario_estado LIKE ? ESCAPE '\\' OR
+      -- El código de cada caja, como sale en su etiqueta (BC-20001-2)
+      EXISTS (SELECT 1 FROM cajas c WHERE c.envio_id = e.id
+                AND (s.prefijo || '-' || e.folio_num || '-' || c.secuencia) LIKE ? ESCAPE '\\')
     )`;
-    params.push(like, like, like, like, like);
+    params.push(like, like, like, like, like, like);
   }
 
   sql += " ORDER BY e.created_at DESC, e.rowid DESC LIMIT 100";
