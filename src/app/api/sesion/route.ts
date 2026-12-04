@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clearSession, getSession, unauthorized } from "@/lib/auth";
+import { endSession, getSession, unauthorized } from "@/lib/auth";
 import { getAgentByIdFromDb } from "@/lib/db";
 
 // GET: ¿quién tiene la sesión abierta? (para que la pantalla muestre su sucursal)
@@ -13,8 +13,8 @@ export async function GET(request: NextRequest) {
 }
 
 // DELETE: cerrar sesión
-export async function DELETE() {
+export async function DELETE(request: NextRequest) {
   const response = NextResponse.json({ success: true });
-  clearSession(response);
+  endSession(request, response);
   return response;
 }

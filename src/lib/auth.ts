@@ -7,6 +7,7 @@ import {
   createSessionToken,
   loadSecret,
   readSessionToken,
+  revokeSessionToken,
   type SessionInfo,
 } from "./session";
 
@@ -38,6 +39,12 @@ export function attachSession(response: NextResponse, agenteId: string): boolean
     maxAge: SESSION_TTL_SECONDS,
   });
   return true;
+}
+
+/** "Salir": cierra la sesión también en el servidor y borra la cookie del navegador. */
+export function endSession(request: NextRequest, response: NextResponse): void {
+  revokeSessionToken(getDb(), request.cookies.get(SESSION_COOKIE)?.value, secret());
+  clearSession(response);
 }
 
 export function clearSession(response: NextResponse): void {

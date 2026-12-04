@@ -146,10 +146,20 @@ describe("E. login y sesión", () => {
   });
 
   it("E10: cerrar sesión borra la cookie", async () => {
-    const res = await routes.sesion.DELETE();
+    const res = await routes.sesion.DELETE(req("DELETE", "/api/sesion"));
     const setCookie = res.headers.get("set-cookie") ?? "";
     expect(setCookie).toMatch(/^ie_session=;/);
     expect(setCookie).toMatch(/Max-Age=0/);
+  });
+
+  it("E10b: después de Salir, una copia de la cookie ya no sirve; otra sesión de la misma tienda sigue", async () => {
+    const cookie = await sessionCookie();
+    const otra = await sessionCookie();
+    expect((await routes.sesion.GET(req("GET", "/api/sesion", { cookie }))).status).toBe(200);
+    await routes.sesion.DELETE(req("DELETE", "/api/sesion", { cookie }));
+    expect((await routes.sesion.GET(req("GET", "/api/sesion", { cookie }))).status).toBe(401);
+    expect((await routes.envios.GET(req("GET", "/api/envios", { cookie }))).status).toBe(401);
+    expect((await routes.sesion.GET(req("GET", "/api/sesion", { cookie: otra }))).status).toBe(200);
   });
 
   it("E7: cookie alterada, inventada o de otro secreto → 401", async () => {

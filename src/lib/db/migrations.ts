@@ -271,6 +271,16 @@ function v6(db: Database.Database): void {
   `);
 }
 
+/** v7: sesiones cerradas con "Salir"; su cookie deja de servir aunque alguien la haya copiado. */
+function v7(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE sesiones_cerradas (
+      token_id TEXT PRIMARY KEY,
+      expira   INTEGER NOT NULL -- segundos desde 1970; después de esto el token ya no sirve de todos modos
+    );
+  `);
+}
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "esquema v2: sucursales, agentes, remitentes, envios, cajas, tarifas", up: v1 },
   { version: 2, name: "historial de escaneos de cajas", up: v2 },
@@ -278,6 +288,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 4, name: "carga histórica: envios_historicos y resúmenes", up: v4 },
   { version: 5, name: "números de caja apartados", up: v5 },
   { version: 6, name: "token de pantalla en envios (guardado idempotente)", up: v6 },
+  { version: 7, name: "sesiones cerradas (Salir invalida la cookie)", up: v7 },
 ];
 
 export interface MigrationResult {

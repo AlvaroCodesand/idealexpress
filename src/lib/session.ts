@@ -23,6 +23,7 @@ interface Payload {
   s: string; // sucursal
   f: string; // huella del hash del PIN
   e: number; // expira (segundos desde 1970)
+  j?: string; // id de esta sesión, para cerrarla en el servidor (las cookies anteriores a v7 no lo traen)
 }
 
 const b64 = (v: Buffer | string) => Buffer.from(v).toString("base64url");
@@ -57,9 +58,44 @@ export function createSessionToken(
     s: row.sucursal_id,
     f: pinFingerprint(row.pin_hash),
     e: Math.floor(nowMs / 1000) + SESSION_TTL_SECONDS,
+    j: randomBytes(16).toString("base64url"),
   };
   const body = b64(JSON.stringify(payload));
   return `${body}.${b64(sign(body, secret))}`;
+}
+
+/** Payload de una cookie con firma válida, o null. No revisa la base. */
+function verifiedPayload(token: string | undefined, secret: Buffer): Payload | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const [body, sig] = parts;
+  const expected = sign(body, secret);
+  const given = Buffer.from(sig, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    return JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Payload;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * "Salir": guarda el id de la sesión como cerrada, así la cookie deja de servir aunque
+ * alguien la haya copiado. De paso borra las cerradas que ya vencieron.
+ */
+export function revokeSessionToken(
+  db: Database.Database,
+  token: string | undefined,
+  secret: Buffer,
+  nowMs = Date.now()
+): void {
+  const payload = verifiedPayload(token, secret);
+  const now = Math.floor(nowMs / 1000);
+  db.prepare("DELETE FROM sesiones_cerradas WHERE expira <= ?").run(now);
+  if (payload && typeof payload.j === "string" && typeof payload.e === "number" && payload.e > now) {
+    db.prepare("INSERT OR IGNORE INTO sesiones_cerradas (token_id, expira) VALUES (?, ?)").run(payload.j, payload.e);
+  }
 }
 
 /** Lee la cookie. Devuelve null si falta, está alterada, venció o ya no es válida. */
@@ -69,21 +105,7 @@ export function readSessionToken(
   secret: Buffer,
   nowMs = Date.now()
 ): SessionInfo | null {
-  if (!token) return null;
-  const parts = token.split(".");
-  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
-  const [body, sig] = parts;
-
-  const expected = sign(body, secret);
-  const given = Buffer.from(sig, "base64url");
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
-
-  let payload: Payload;
-  try {
-    payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
-  } catch {
-    return null;
-  }
+  const payload = verifiedPayload(token, secret);
   if (
     typeof payload?.a !== "string" ||
     typeof payload.s !== "string" ||
@@ -93,6 +115,10 @@ export function readSessionToken(
     return null;
   }
   if (payload.e * 1000 <= nowMs) return null;
+  if (payload.j !== undefined) {
+    if (typeof payload.j !== "string") return null;
+    if (db.prepare("SELECT 1 FROM sesiones_cerradas WHERE token_id = ?").get(payload.j)) return null;
+  }
 
   const row = db
     .prepare(
