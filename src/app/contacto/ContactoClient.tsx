@@ -79,7 +79,7 @@ export default function ContactoClient() {
               ¿Tienes una duda? Escríbenos
             </h1>
             <p className="text-base sm:text-lg text-slate-700 leading-relaxed text-pretty">
-              La forma más rápida es WhatsApp. También puedes llamarnos, dejarnos un mensaje o visitar la bodega en Milwaukee.
+              ¿Dudas sobre tu envío, una recolección o quieres ser agente? Escríbenos por WhatsApp, llámanos o déjanos un mensaje.
             </p>
           </header>
 
