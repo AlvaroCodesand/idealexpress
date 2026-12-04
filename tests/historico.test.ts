@@ -199,6 +199,8 @@ describe("casos borde de la carga histórica", () => {
     importarHistorico(t.db, [parseHoja("BREWS CITY", [fila({ 4: null }), fila({ 1: "BC-1154" })])], { aplicar: true });
     const lista = listManifiesto(t.db);
     expect(lista[lista.length - 1].packageDetails.date).toBe("Sin fecha");
+    // Con fecha, se muestra como los envíos del sistema: dd/mm/aaaa.
+    expect(lista.filter((s) => s.packageDetails.date !== "Sin fecha").every((s) => /^\d{2}\/\d{2}\/\d{4}$/.test(s.packageDetails.date!))).toBe(true);
     expect(lista.some((s) => s.createdAt.startsWith("1970"))).toBe(false);
   });
 

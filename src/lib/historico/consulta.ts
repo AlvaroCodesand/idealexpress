@@ -77,7 +77,8 @@ function rowToShipment(r: HistoricoRow): Shipment {
       shippingCostUSD: 0,
       insuranceCostUSD: usd(r.aseguranza_cents),
       boxNumber: r.numero_caja,
-      date: r.fecha_dejo ?? "Sin fecha",
+      // Mismo formato que los envíos del sistema (dd/mm/aaaa); en la base se queda "AAAA-MM-DD".
+      date: r.fecha_dejo ? r.fecha_dejo.split("-").reverse().join("/") : "Sin fecha",
       totalUSD: usd(r.total_cents),
     },
     status: r.estatus,
