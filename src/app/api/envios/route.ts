@@ -3,10 +3,11 @@ import {
   ShipmentError,
   countShipmentsFromDb,
   createShipmentInDb,
+  getAgentByIdFromDb,
   getAllShipmentsFromDb,
   getShipmentFromDb,
 } from "@/lib/db";
-import { getSession, unauthorized } from "@/lib/auth";
+import { getSession, soloTiendas, unauthorized } from "@/lib/auth";
 import { folioTokenSchema, validateShipmentInput } from "@/lib/validation";
 import { validarRango } from "@/lib/fechas";
 
@@ -15,7 +16,8 @@ import { validarRango } from "@/lib/fechas";
 const POR_PAGINA = 25;
 
 // Cada tienda ve solo sus envíos (decisión del 2026-12-04): la tienda sale de la sesión
-// y lo que pida la URL (agentId) se ignora. El QR de una caja va aparte (/api/cajas).
+// y lo que pida la URL se ignora. El administrador ve todas y puede filtrar con ?tienda=AG-xx.
+// El QR de una caja va aparte (/api/cajas).
 export async function GET(request: NextRequest) {
   const session = getSession(request);
   if (!session) return unauthorized();
@@ -24,10 +26,24 @@ export async function GET(request: NextRequest) {
     const id = searchParams.get("id");
     const q = searchParams.get("q") || undefined;
 
+    // De qué tienda(s) se consulta: undefined = todas (solo el administrador).
+    let sucursal: string | undefined;
+    if (session.rol === "tienda") {
+      sucursal = session.sucursalId;
+    } else {
+      const pedida = searchParams.get("tienda");
+      if (pedida && pedida !== "todos") {
+        if (!getAgentByIdFromDb(pedida)) {
+          return NextResponse.json({ success: false, error: "Tienda no encontrada" }, { status: 400 });
+        }
+        sucursal = pedida;
+      }
+    }
+
     if (id) {
       const shipment = getShipmentFromDb(id);
       // El de otra tienda responde igual que uno que no existe: no confirma que exista.
-      if (!shipment || shipment.agentId !== session.sucursalId) {
+      if (!shipment || (session.rol === "tienda" && shipment.agentId !== session.sucursalId)) {
         return NextResponse.json(
           { success: false, error: "Envío no encontrado" },
           { status: 404 }
@@ -40,7 +56,7 @@ export async function GET(request: NextRequest) {
     if (searchParams.get("descarga") === "1") {
       const r = validarRango(searchParams.get("desde"), searchParams.get("hasta"));
       if (!r.ok) return NextResponse.json({ success: false, error: r.error }, { status: 400 });
-      const todos = getAllShipmentsFromDb(undefined, session.sucursalId, { rango: r.rango, limite: null });
+      const todos = getAllShipmentsFromDb(undefined, sucursal, { rango: r.rango, limite: null });
       return NextResponse.json({ success: true, total: todos.length, data: todos });
     }
 
@@ -49,8 +65,8 @@ export async function GET(request: NextRequest) {
     const r = validarRango(searchParams.get("desde"), searchParams.get("hasta"));
     if (!r.ok) return NextResponse.json({ success: false, error: r.error }, { status: 400 });
     const saltar = Math.max(0, Number.parseInt(searchParams.get("saltar") ?? "0", 10) || 0);
-    const shipments = getAllShipmentsFromDb(q, session.sucursalId, { rango: r.rango, limite: POR_PAGINA, saltar });
-    const conteo = countShipmentsFromDb(q, session.sucursalId, r.rango);
+    const shipments = getAllShipmentsFromDb(q, sucursal, { rango: r.rango, limite: POR_PAGINA, saltar });
+    const conteo = countShipmentsFromDb(q, sucursal, r.rango);
     return NextResponse.json({
       success: true,
       total: conteo.envios,
@@ -74,6 +90,7 @@ export async function POST(request: NextRequest) {
   // La sucursal y el agente salen de la sesión; lo que diga el cuerpo se ignora.
   const session = getSession(request);
   if (!session) return unauthorized();
+  if (session.rol !== "tienda") return soloTiendas();
 
   let body: unknown;
   try {

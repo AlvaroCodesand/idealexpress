@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { AttemptLimiter } from "@/lib/rate-limit";
 import {
   SESSION_TTL_SECONDS,
+  createAdminSessionToken,
   createSessionToken,
   loadSecret,
   readSessionToken,
@@ -28,6 +29,7 @@ describe("sesión firmada", () => {
     const { db } = track(makeTestDb());
     const token = createSessionToken(db, AGENTE, SECRET)!;
     expect(readSessionToken(db, token, SECRET)).toEqual({
+      rol: "tienda",
       agenteId: AGENTE,
       sucursalId: "AG-01",
       sucursalNombre: "El Correcaminos Multiservicios",
@@ -148,5 +150,37 @@ describe("E9. límite de intentos de login", () => {
     limiter.fail("a");
     expect(limiter.check("a").blocked).toBe(true);
     expect(limiter.check("b").blocked).toBe(false);
+  });
+});
+
+describe("sesión del administrador", () => {
+  const nuevoAdmin = (db: TestDb["db"], pin = "admin-2026") =>
+    db.prepare("INSERT INTO administradores (id, nombre, pin_hash) VALUES ('ADM-01', 'Lawrence', ?)").run(hashPin(pin));
+
+  it("se lee con rol admin y sin sucursal", () => {
+    const { db } = track(makeTestDb());
+    nuevoAdmin(db);
+    const token = createAdminSessionToken(db, "ADM-01", SECRET)!;
+    expect(readSessionToken(db, token, SECRET)).toEqual({ rol: "admin", adminId: "ADM-01", nombre: "Lawrence" });
+  });
+
+  it("deja de servir si se desactiva o se le cambia el PIN", () => {
+    const { db } = track(makeTestDb());
+    nuevoAdmin(db);
+    const token = createAdminSessionToken(db, "ADM-01", SECRET)!;
+    db.prepare("UPDATE administradores SET pin_hash = ?").run(hashPin("otro-pin-99"));
+    expect(readSessionToken(db, token, SECRET)).toBeNull();
+    const token2 = createAdminSessionToken(db, "ADM-01", SECRET)!;
+    db.prepare("UPDATE administradores SET activo = 0").run();
+    expect(readSessionToken(db, token2, SECRET)).toBeNull();
+    expect(createAdminSessionToken(db, "ADM-01", SECRET)).toBeNull();
+  });
+
+  it("una cookie de tienda no se vuelve de administrador ni al revés", () => {
+    const { db } = track(makeTestDb());
+    nuevoAdmin(db);
+    // Un agente de tienda con el mismo id que el administrador no sirve como admin (ni existe como agente).
+    expect(createSessionToken(db, "ADM-01", SECRET)).toBeNull();
+    expect(createAdminSessionToken(db, AGENTE, SECRET)).toBeNull();
   });
 });

@@ -281,6 +281,23 @@ function v7(db: Database.Database): void {
   `);
 }
 
+/**
+ * v8: administradores (Ideal Express). Consultan y descargan los envíos de todas las tiendas;
+ * no capturan. Van aparte de las sucursales para no salir en el directorio público ni tener folios.
+ * No se siembra ninguno: se crean con scripts/crear-admin.mjs, que muestra el PIN una sola vez.
+ */
+function v8(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE administradores (
+      id         TEXT PRIMARY KEY,
+      nombre     TEXT NOT NULL,
+      pin_hash   TEXT NOT NULL,
+      activo     INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+  `);
+}
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "esquema v2: sucursales, agentes, remitentes, envios, cajas, tarifas", up: v1 },
   { version: 2, name: "historial de escaneos de cajas", up: v2 },
@@ -289,6 +306,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 5, name: "números de caja apartados", up: v5 },
   { version: 6, name: "token de pantalla en envios (guardado idempotente)", up: v6 },
   { version: 7, name: "sesiones cerradas (Salir invalida la cookie)", up: v7 },
+  { version: 8, name: "administradores", up: v8 },
 ];
 
 export interface MigrationResult {

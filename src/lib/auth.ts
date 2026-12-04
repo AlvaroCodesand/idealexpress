@@ -4,6 +4,7 @@ import { getDb } from "./db/connection";
 import {
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
+  createAdminSessionToken,
   createSessionToken,
   loadSecret,
   readSessionToken,
@@ -23,13 +24,22 @@ export function getSession(request: NextRequest): SessionInfo | null {
   return readSessionToken(getDb(), request.cookies.get(SESSION_COOKIE)?.value, secret());
 }
 
+/** 403 para lo que el administrador no hace (capturar envíos). */
+export function soloTiendas(): NextResponse {
+  return NextResponse.json(
+    { success: false, error: "El administrador consulta y descarga; los envíos los captura cada tienda." },
+    { status: 403 }
+  );
+}
+
 export function unauthorized(): NextResponse {
   return NextResponse.json({ success: false, error: "Sesión requerida" }, { status: 401 });
 }
 
-/** Pone la cookie de sesión del agente en la respuesta. */
-export function attachSession(response: NextResponse, agenteId: string): boolean {
-  const token = createSessionToken(getDb(), agenteId, secret());
+/** Pone la cookie de sesión del agente (o del administrador) en la respuesta. */
+export function attachSession(response: NextResponse, agenteId: string, rol: "tienda" | "admin" = "tienda"): boolean {
+  const token =
+    rol === "admin" ? createAdminSessionToken(getDb(), agenteId, secret()) : createSessionToken(getDb(), agenteId, secret());
   if (!token) return false;
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

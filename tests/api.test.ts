@@ -299,6 +299,71 @@ describe("cada tienda ve solo sus envíos", () => {
   });
 });
 
+describe("administrador", () => {
+  async function adminCookie(pin = "admin-prueba-2026"): Promise<string> {
+    const res = await login("ADMIN", pin);
+    expect(res.status).toBe(200);
+    return `ie_session=${/ie_session=([^;]+)/.exec(res.headers.get("set-cookie") ?? "")![1]}`;
+  }
+  async function preparar() {
+    const db = globals.idealDb ?? (await import("@/lib/db/connection")).getDb();
+    const { hashPin } = await import("@/lib/pin");
+    db.prepare("INSERT INTO administradores (id, nombre, pin_hash) VALUES ('ADM-01', 'Lawrence', ?)").run(hashPin("admin-prueba-2026"));
+    db.prepare("INSERT INTO agentes (id, sucursal_id, nombre, pin_hash) VALUES ('LG-PRUEBA-AG-02', 'AG-02', 'Prueba AG-02', ?)").run(hashPin("otra2026"));
+    const c1 = await sessionCookie("AG-01");
+    const c2 = await sessionCookie("AG-02", "otra2026");
+    const e1 = (await json(await routes.envios.POST(req("POST", "/api/envios", { cookie: c1, body: validBody() })))).data;
+    const e2 = (await json(await routes.envios.POST(req("POST", "/api/envios", { cookie: c2, body: validBody() })))).data;
+    return { c1, e1, e2 };
+  }
+
+  it("entra con su PIN; con un PIN de tienda o uno equivocado no", async () => {
+    await preparar();
+    expect((await login("ADMIN", PIN)).status).toBe(401); // el PIN de prueba de la tienda no abre el administrador
+    expect((await login("ADMIN", "nada-que-ver")).status).toBe(401);
+    const res = await login("ADMIN", "admin-prueba-2026");
+    expect((await json(res)).rol).toBe("admin");
+    const sesion = await json(await routes.sesion.GET(req("GET", "/api/sesion", { cookie: await adminCookie() })));
+    expect(sesion).toMatchObject({ rol: "admin", data: { id: "ADMIN", storeName: "Ideal Express (Administración)" } });
+  });
+
+  it("ve todas las tiendas, filtra por una y abre cualquier envío", async () => {
+    const { e1, e2 } = await preparar();
+    const cookie = await adminCookie();
+    const ids = async (qs: string) =>
+      (await json(await routes.envios.GET(req("GET", `/api/envios${qs}`, { cookie })))).data.map((s: { id: string }) => s.id).sort();
+    expect(await ids("")).toEqual([e1.id, e2.id].sort());
+    expect(await ids("?tienda=todos")).toEqual([e1.id, e2.id].sort());
+    expect(await ids("?tienda=AG-02")).toEqual([e2.id]);
+    expect((await routes.envios.GET(req("GET", "/api/envios?tienda=NO-EXISTE", { cookie }))).status).toBe(400);
+    const desc = await json(await routes.envios.GET(req("GET", "/api/envios?descarga=1&tienda=AG-01", { cookie })));
+    expect(desc.data.map((s: { id: string }) => s.id)).toEqual([e1.id]);
+    for (const e of [e1, e2]) {
+      expect((await routes.envios.GET(req("GET", `/api/envios?id=${e.id}`, { cookie }))).status).toBe(200);
+    }
+  });
+
+  it("no captura ni aparta números (403)", async () => {
+    await preparar();
+    const cookie = await adminCookie();
+    const post = await routes.envios.POST(req("POST", "/api/envios", { cookie, body: validBody() }));
+    expect(post.status).toBe(403);
+    const sig = await import("@/app/api/envios/siguiente/route");
+    expect((await sig.POST(req("POST", "/api/envios/siguiente", { cookie, body: { token: "token-de-prueba-1" } }))).status).toBe(403);
+  });
+
+  it("una tienda no puede pedir otra con ?tienda=; Salir cierra la sesión del administrador", async () => {
+    const { c1, e1 } = await preparar();
+    const ids = (await json(await routes.envios.GET(req("GET", "/api/envios?tienda=AG-02", { cookie: c1 })))).data.map(
+      (s: { id: string }) => s.id
+    );
+    expect(ids).toEqual([e1.id]);
+    const cookie = await adminCookie();
+    await routes.sesion.DELETE(req("DELETE", "/api/sesion", { cookie }));
+    expect((await routes.envios.GET(req("GET", "/api/envios", { cookie }))).status).toBe(401);
+  });
+});
+
 describe("descarga del manifiesto por fechas", () => {
   it("sin fechas baja todo lo de la tienda (sin tope de 100); con fechas, solo esos días; valida el rango", async () => {
     const cookie = await sessionCookie("AG-01");

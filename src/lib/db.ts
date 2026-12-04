@@ -3,6 +3,7 @@
  * La lógica vive en src/lib/db/* y recibe la conexión como parámetro, para
  * poder probarla con bases temporales.
  */
+import { authenticateAdmin } from "./db/administradores";
 import type { Agent, Client, Shipment } from "@/types";
 import type { ShipmentInput } from "./validation";
 import { authenticateAgent, verifyAgentCredentials as verifyCredentials, type AuthResult } from "./db/agentes";
@@ -25,6 +26,10 @@ export function getAllAgentsFromDb(onlyActive = true): Agent[] {
 /** El "agentId" que manda el portal es el id de la sucursal (un login por sucursal). */
 export function verifyAgentCredentials(agentId: string, pin: string): Agent | null {
   return verifyCredentials(getDb(), agentId, pin);
+}
+
+export function authenticateAdminInDb(pin: string): string | null {
+  return authenticateAdmin(getDb(), pin);
 }
 
 export function authenticateAgentInDb(agentId: string, pin: string): AuthResult | null {

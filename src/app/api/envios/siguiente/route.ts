@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSession, unauthorized } from "@/lib/auth";
+import { getSession, soloTiendas, unauthorized } from "@/lib/auth";
 import { reserveFolioInDb } from "@/lib/db";
 import { folioTokenSchema } from "@/lib/validation";
 
@@ -8,6 +8,7 @@ import { folioTokenSchema } from "@/lib/validation";
 export async function POST(request: NextRequest) {
   const session = getSession(request);
   if (!session) return unauthorized();
+  if (session.rol !== "tienda") return soloTiendas();
 
   const body = await request.json().catch(() => null);
   const parsed = z.object({ token: folioTokenSchema }).safeParse(body);

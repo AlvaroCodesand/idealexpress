@@ -12,15 +12,22 @@ import type Database from "better-sqlite3";
 export const SESSION_COOKIE = "ie_session";
 export const SESSION_TTL_SECONDS = 12 * 60 * 60;
 
-export interface SessionInfo {
-  agenteId: string;
-  sucursalId: string;
-  sucursalNombre: string;
-}
+/**
+ * Quién tiene la sesión. Una tienda trabaja con su sucursal; el administrador consulta todas
+ * y no captura. Es una unión a propósito: para usar `sucursalId` hay que revisar antes el rol.
+ */
+export type SessionInfo =
+  | { rol: "tienda"; agenteId: string; sucursalId: string; sucursalNombre: string }
+  | { rol: "admin"; adminId: string; nombre: string };
+
+/** Lo que muestra la pantalla para la sesión del administrador. */
+export const ADMIN_LOGIN_ID = "ADMIN";
+export const ADMIN_NOMBRE_PANTALLA = "Ideal Express (Administración)";
 
 interface Payload {
-  a: string; // agente
-  s: string; // sucursal
+  r?: "admin"; // rol; sin él es una tienda (así son las cookies anteriores a v8)
+  a: string; // agente, o administrador si r = "admin"
+  s: string; // sucursal ("" para el administrador)
   f: string; // huella del hash del PIN
   e: number; // expira (segundos desde 1970)
   j?: string; // id de esta sesión, para cerrarla en el servidor (las cookies anteriores a v7 no lo traen)
@@ -53,13 +60,30 @@ export function createSessionToken(
     .get(agenteId) as { id: string; sucursal_id: string; pin_hash: string } | undefined;
   if (!row) return null;
 
-  const payload: Payload = {
-    a: row.id,
-    s: row.sucursal_id,
-    f: pinFingerprint(row.pin_hash),
-    e: Math.floor(nowMs / 1000) + SESSION_TTL_SECONDS,
-    j: randomBytes(16).toString("base64url"),
-  };
+  return firmar(
+    { a: row.id, s: row.sucursal_id, f: pinFingerprint(row.pin_hash), e: Math.floor(nowMs / 1000) + SESSION_TTL_SECONDS, j: randomBytes(16).toString("base64url") },
+    secret
+  );
+}
+
+/** Crea la cookie de sesión de un administrador activo. Devuelve null si no puede entrar. */
+export function createAdminSessionToken(
+  db: Database.Database,
+  adminId: string,
+  secret: Buffer,
+  nowMs = Date.now()
+): string | null {
+  const row = db
+    .prepare("SELECT id, pin_hash FROM administradores WHERE id = ? AND activo = 1")
+    .get(adminId) as { id: string; pin_hash: string } | undefined;
+  if (!row) return null;
+  return firmar(
+    { r: "admin", a: row.id, s: "", f: pinFingerprint(row.pin_hash), e: Math.floor(nowMs / 1000) + SESSION_TTL_SECONDS, j: randomBytes(16).toString("base64url") },
+    secret
+  );
+}
+
+function firmar(payload: Payload, secret: Buffer): string {
   const body = b64(JSON.stringify(payload));
   return `${body}.${b64(sign(body, secret))}`;
 }
@@ -120,6 +144,15 @@ export function readSessionToken(
     if (db.prepare("SELECT 1 FROM sesiones_cerradas WHERE token_id = ?").get(payload.j)) return null;
   }
 
+  if (payload.r !== undefined) {
+    if (payload.r !== "admin") return null;
+    const admin = db
+      .prepare("SELECT id, nombre, pin_hash FROM administradores WHERE id = ? AND activo = 1")
+      .get(payload.a) as { id: string; nombre: string; pin_hash: string } | undefined;
+    if (!admin || pinFingerprint(admin.pin_hash) !== payload.f) return null;
+    return { rol: "admin", adminId: admin.id, nombre: admin.nombre };
+  }
+
   const row = db
     .prepare(
       `SELECT a.sucursal_id, a.pin_hash, s.nombre
@@ -130,7 +163,7 @@ export function readSessionToken(
   if (!row || row.sucursal_id !== payload.s || pinFingerprint(row.pin_hash) !== payload.f) {
     return null;
   }
-  return { agenteId: payload.a, sucursalId: row.sucursal_id, sucursalNombre: row.nombre };
+  return { rol: "tienda", agenteId: payload.a, sucursalId: row.sucursal_id, sucursalNombre: row.nombre };
 }
 
 /**

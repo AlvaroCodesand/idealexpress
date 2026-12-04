@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { attachSession, clientIp } from "@/lib/auth";
-import { authenticateAgentInDb, getAllAgentsFromDb } from "@/lib/db";
+import { authenticateAdminInDb, authenticateAgentInDb, getAllAgentsFromDb } from "@/lib/db";
+import { ADMIN_LOGIN_ID, ADMIN_NOMBRE_PANTALLA } from "@/lib/session";
 import { getLoginLimiter } from "@/lib/rate-limit";
 
 // GET: directorio público de sucursales (nunca incluye PINs)
@@ -88,6 +89,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // El administrador entra eligiendo "Ideal Express (Administración)" con su propio PIN.
+    if (agentId === ADMIN_LOGIN_ID) {
+      const adminId = authenticateAdminInDb(pin);
+      if (!adminId) {
+        limiter.fail(key);
+        console.warn(JSON.stringify({ evento: "login_fallido", agente: agentId, ip: clientIp(request) }));
+        return NextResponse.json({ success: false, error: "Clave de acceso (PIN) incorrecta" }, { status: 401 });
+      }
+      limiter.reset(key);
+      console.info(JSON.stringify({ evento: "login_ok", admin: adminId, ip: clientIp(request) }));
+      const response = NextResponse.json({
+        success: true,
+        message: "Autenticación exitosa",
+        rol: "admin",
+        data: { id: ADMIN_LOGIN_ID, storeName: ADMIN_NOMBRE_PANTALLA },
+      });
+      if (!attachSession(response, adminId, "admin")) {
+        return NextResponse.json({ success: false, error: "No se pudo abrir la sesión" }, { status: 500 });
+      }
+      return response;
+    }
+
     const auth = authenticateAgentInDb(agentId, pin);
     if (!auth) {
       limiter.fail(key);
@@ -103,6 +126,7 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({
       success: true,
       message: "Autenticación exitosa",
+      rol: "tienda",
       data: auth.agent,
     });
     if (!attachSession(response, auth.agenteId)) {
