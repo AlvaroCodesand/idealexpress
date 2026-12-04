@@ -11,3 +11,15 @@ export function phoneKey(raw: string | null | undefined): string {
   if (digits.length < 7) return "";
   return digits.slice(-10);
 }
+
+/**
+ * Separa un campo con varios teléfonos, como vienen del Excel ("417-186-3027/417-102-1997"),
+ * en una lista sin vacíos. Un teléfono solo, con o sin notas ("953-104-5911 (whats app)"),
+ * regresa tal cual.
+ */
+export function separarTelefonos(raw: string | null | undefined): string[] {
+  return (raw ?? "")
+    .split("/")
+    .map((t) => t.trim())
+    .filter(Boolean);
+}

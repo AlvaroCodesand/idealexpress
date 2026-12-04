@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Agent, Client, Recipient } from "@/types";
 import { ACTIVE_AGENT_KEY, apiFetch } from "@/lib/apiClient";
+import { separarTelefonos } from "@/lib/phone";
 import {
   Store,
   User,
@@ -293,7 +294,8 @@ function CapturaEnvioContent() {
     setSelectedClient(client);
     setSender({
       fullName: client.fullName,
-      phone: client.phone,
+      // En el Excel a veces vienen dos números ("414-…/414-…"): el remitente lleva solo el primero.
+      phone: separarTelefonos(client.phone)[0] ?? "",
       email: client.email ?? "",
       address: client.street,
       city: client.city,
@@ -315,19 +317,27 @@ function CapturaEnvioContent() {
   };
 
   const handleSelectRecipient = (rec: Recipient) => {
+    // En el Excel muchos destinatarios traen dos números en un campo ("417-…/417-…"):
+    // el primero va a Teléfono 1, el segundo a Teléfono 2 y, si hubiera más, a Referencias.
+    const telefonos = [...separarTelefonos(rec.phone), ...separarTelefonos(rec.phone2)];
+    const extras = telefonos.slice(2);
+    const references = [rec.references, extras.length ? `Otros teléfonos: ${extras.join(", ")}` : ""]
+      .filter(Boolean)
+      .join(" · ");
     setRecipient({
       fullName: rec.fullName,
-      phone: rec.phone,
-      phone2: rec.phone2 || "",
+      phone: telefonos[0] ?? "",
+      phone2: telefonos[1] ?? "",
       deliveryType: rec.deliveryType || "Domicilio",
       street: rec.street,
       colonia: rec.colonia || "",
       city: rec.city,
       state: rec.state,
       zip: rec.zip,
-      references: rec.references || "",
+      references,
     });
   };
+
 
   const handleClearForm = () => {
     setSelectedClient(null);
@@ -850,7 +860,9 @@ function CapturaEnvioContent() {
                   // Un cliente puede tener dos destinatarios con el mismo nombre (otro teléfono o dirección):
                   // se marca solo el que coincide en nombre, teléfono y dirección.
                   const isSelected =
-                    recipient.fullName === rec.fullName && recipient.phone === rec.phone && recipient.street === rec.street;
+                    recipient.fullName === rec.fullName &&
+                    recipient.phone === (separarTelefonos(rec.phone)[0] ?? "") &&
+                    recipient.street === rec.street;
                   return (
                     <button
                       key={rec.id ?? `${i}-${rec.fullName}`}
