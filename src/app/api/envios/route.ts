@@ -40,8 +40,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, total: todos.length, data: todos });
     }
 
-    // Listar y filtrar envíos
-    const shipments = getAllShipmentsFromDb(q, session.sucursalId);
+    // Listar y filtrar envíos (en pantalla, máximo 100), también por fechas
+    const r = validarRango(searchParams.get("desde"), searchParams.get("hasta"));
+    if (!r.ok) return NextResponse.json({ success: false, error: r.error }, { status: 400 });
+    const shipments = getAllShipmentsFromDb(q, session.sucursalId, { rango: r.rango });
     return NextResponse.json({
       success: true,
       total: shipments.length,

@@ -20,12 +20,15 @@ export default function ManifiestoEnviosPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
+  // Las fechas filtran la lista en pantalla y la descarga (vacío = sin límite; tope: hoy).
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
 
   // Cada tienda ve solo sus envíos: la tienda la pone el servidor según la sesión.
-  const loadShipments = async (q = "") => {
+  const loadShipments = async (q: string, d: string, h: string) => {
     setLoading(true);
     try {
-      const url = `/api/envios?q=${encodeURIComponent(q)}`;
+      const url = `/api/envios?${new URLSearchParams({ q, desde: d, hasta: h })}`;
       const res = await apiFetch(url);
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
@@ -39,11 +42,13 @@ export default function ManifiestoEnviosPage() {
   };
 
   useEffect(() => {
+    // Con un rango inválido no se consulta; el aviso lo muestra el bloque de fechas.
+    if (!validarRango(desde, hasta).ok) return;
     const timer = setTimeout(() => {
-      loadShipments(searchQuery);
+      loadShipments(searchQuery, desde, hasta);
     }, 200);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, desde, hasta]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -97,14 +102,14 @@ export default function ManifiestoEnviosPage() {
         </div>
 
         <Suspense fallback={<div className="h-[74px] pt-3 border-t border-stone-100" />}>
-          <DescargaExcel />
+          <FiltroFechasYDescarga desde={desde} hasta={hasta} setDesde={setDesde} setHasta={setHasta} />
         </Suspense>
 
         {/* Contador y Estatus de Base de Datos */}
         <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-stone-100">
           <span>
             Mostrando <strong>{shipments.length}</strong> caja(s) registradas
-            {shipments.length >= 100 && " (máximo 100: escribe en el buscador para ver las demás)"}
+            {shipments.length >= 100 && " (máximo 100: busca o elige fechas para ver las demás)"}
           </span>
         </div>
       </div>
@@ -258,14 +263,26 @@ export default function ManifiestoEnviosPage() {
   );
 }
 
-/** Descarga a Excel por fechas. Usa la fecha de hoy, así que se arma al abrir la página, no al compilar. */
-function DescargaExcel() {
-  // Descarga: vacío = todo lo de la tienda; con fechas, solo esos días. Tope: hoy.
-  const [desde, setDesde] = useState("");
-  const [hasta, setHasta] = useState("");
+/**
+ * Fechas (filtran la lista y la descarga) y botón de descarga a Excel. Usa la fecha de hoy,
+ * así que se arma al abrir la página, no al compilar.
+ */
+function FiltroFechasYDescarga({
+  desde,
+  hasta,
+  setDesde,
+  setHasta,
+}: {
+  desde: string;
+  hasta: string;
+  setDesde: (v: string) => void;
+  setHasta: (v: string) => void;
+}) {
   const [descargando, setDescargando] = useState(false);
   const [avisoDescarga, setAvisoDescarga] = useState<string | null>(null);
   const hoy = hoyEnTiendas();
+  const rango = validarRango(desde, hasta, hoy);
+  const aviso = avisoDescarga ?? (rango.ok ? null : rango.error);
 
   // Descarga a Excel / CSV (UTF-8 con BOM): la arma el servidor con TODOS los envíos de la
   // tienda en el rango, no solo los que se ven en pantalla.
@@ -374,7 +391,10 @@ function DescargaExcel() {
           type="date"
           value={desde}
           max={hasta || hoy}
-          onChange={(e) => setDesde(e.target.value)}
+          onChange={(e) => {
+            setDesde(e.target.value);
+            setAvisoDescarga(null);
+          }}
           className="block mt-1 px-3 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
         />
       </label>
@@ -385,7 +405,10 @@ function DescargaExcel() {
           value={hasta}
           min={desde || undefined}
           max={hoy}
-          onChange={(e) => setHasta(e.target.value)}
+          onChange={(e) => {
+            setHasta(e.target.value);
+            setAvisoDescarga(null);
+          }}
           className="block mt-1 px-3 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
         />
       </label>
@@ -398,9 +421,9 @@ function DescargaExcel() {
         <FileSpreadsheet size={16} />
         <span>{descargando ? "Descargando…" : desde || hasta ? "Descargar fechas elegidas" : "Descargar todo"}</span>
       </button>
-      {avisoDescarga && (
+      {aviso && (
         <p role="alert" className="basis-full text-xs font-bold text-rose-700">
-          {avisoDescarga}
+          {aviso}
         </p>
       )}
     </div>

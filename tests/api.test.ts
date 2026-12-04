@@ -323,6 +323,13 @@ describe("descarga del manifiesto por fechas", () => {
     const hoy = await json(await bajar(`&desde=${hoyEnTiendas()}`));
     expect(hoy.data.map((s: { id: string }) => s.id)).toEqual([propio.id]);
 
+    // La lista en pantalla usa las mismas fechas (con su tope de 100) y se combina con el buscador.
+    const lista = async (qs: string) => json(await routes.envios.GET(req("GET", `/api/envios?${qs}`, { cookie })));
+    expect((await lista("desde=2026-01-01&hasta=2026-01-31")).data).toHaveLength(43);
+    expect((await lista("desde=2026-01-01&hasta=2026-01-31&q=CM-3")).data.map((s: { folio: string }) => s.folio)).toContain("CM-3");
+    expect((await lista("desde=2026-02-01&hasta=2026-02-28&q=CM-3")).data.map((s: { folio: string }) => s.folio)).not.toContain("CM-3");
+    expect((await routes.envios.GET(req("GET", "/api/envios?desde=2999-01-01", { cookie }))).status).toBe(400);
+
     for (const [qs, msg] of [
       ["&desde=2999-01-01", /después de hoy/],
       ["&hasta=2999-01-01", /después de hoy/],
