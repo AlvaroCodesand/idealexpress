@@ -598,9 +598,6 @@ function CapturaEnvioContent() {
                 <User size={18} className="text-[#7BA029]" />
                 <span>Quién Envía (Remitente en EE.UU.)</span>
               </h3>
-              <p className="text-xs text-slate-500">
-                Escribe en el buscador para autollenar datos de clientes habituales.
-              </p>
             </div>
           </div>
 
@@ -655,7 +652,7 @@ function CapturaEnvioContent() {
           {selectedClient && (
             <div className="bg-[#EBF3DC] border border-[#7BA029]/40 rounded-xl p-2.5 flex items-center gap-2 text-xs text-[#3E5C10] font-medium">
               <CheckCircle2 size={16} className="text-[#3E5C10] shrink-0" />
-              <span>Cliente autollenado: <strong>{selectedClient.fullName}</strong>. Puedes modificar cualquier campo.</span>
+              <span>Cliente autollenado: <strong>{selectedClient.fullName}</strong></span>
             </div>
           )}
 
@@ -981,11 +978,8 @@ function CapturaEnvioContent() {
             <div>
               <h3 className="text-base font-display font-bold text-[#0E283F] flex items-center gap-2">
                 <Package size={18} className="text-[#7BA029]" />
-                <span>3. Paquete y Costos (Llenado a Mano)</span>
+                <span>3. Paquete y Costos</span>
               </h3>
-              <p className="text-xs text-slate-500">
-                Llena las casillas y los valores en dólares exactamente como en el papel.
-              </p>
             </div>
 
             <div className="flex gap-2">

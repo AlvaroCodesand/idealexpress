@@ -81,9 +81,6 @@ export default function PortalLoginPage() {
           <h1 className="text-2xl font-black text-[#1E3A5F] tracking-tight">
             Portal de Agentes
           </h1>
-          <p className="text-xs text-slate-500">
-            Acceso exclusivo para tiendas aliadas y captura de envíos frente al cliente.
-          </p>
         </div>
 
         {error && (

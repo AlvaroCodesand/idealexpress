@@ -576,9 +576,6 @@ function ImpresionEnvioContent() {
               <span className="text-xs font-black uppercase text-slate-900 block font-display">
                 CONTROL LOGÍSTICO Y CRUCE ADUANAL
               </span>
-              <p className="text-[11px] text-slate-500 max-w-sm leading-relaxed">
-                Código de control interno. El personal de Ideal Express lo escanea para consultar el detalle de esta caja (requiere iniciar sesión).
-              </p>
               <div className="pt-2 flex items-center gap-2 text-xs font-mono text-slate-700 font-bold">
                 <span>[CAJA: {labelCode}]</span>
                 <span>·</span>
@@ -601,9 +598,6 @@ function ImpresionEnvioContent() {
               </div>
               <span className="text-xs font-mono font-black mt-1 text-black tracking-wider">
                 {labelCode}
-              </span>
-              <span className="text-[9px] font-mono text-slate-500 uppercase">
-                Escanear con Cámara
               </span>
             </div>
           </div>

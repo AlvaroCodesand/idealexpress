@@ -147,9 +147,6 @@ export default function ManifiestoEnviosPage() {
           <h1 className="text-2xl sm:text-3xl font-display font-black text-[#0E283F]">
             Manifiesto y Cajas Registradas
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1">
-            Consulta en tiempo real en SQLite. Busca cajas por número, reimprime comprobantes y genera el manifiesto del camión.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
@@ -218,12 +215,8 @@ export default function ManifiestoEnviosPage() {
         {/* Contador y Estatus de Base de Datos */}
         <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-stone-100">
           <span>
-            Mostrando <strong>{shipments.length}</strong> caja(s) registradas en SQLite
+            Mostrando <strong>{shipments.length}</strong> caja(s) registradas
             {shipments.length >= 100 && " (máximo 100: escribe en el buscador para ver las demás)"}
-          </span>
-          <span className="font-mono text-xs text-[#3E5C10] flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#3E5C10]"></span>
-            <span>SQLite Persistente en Disco (/app/data/ideal.db)</span>
           </span>
         </div>
       </div>
