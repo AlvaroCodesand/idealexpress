@@ -111,7 +111,7 @@ export const ProcessRoute: React.FC = () => {
       </ol>
 
       {riel && (
-        <div aria-hidden className="ruta-capa-caja pointer-events-none absolute inset-0">
+        <div aria-hidden className={`ruta-capa-caja pointer-events-none absolute inset-0 ${riel.horizontal ? "overflow-x-clip" : ""}`}>
           <div className={`absolute ruta-move-${eje}`} style={tramo}>
             <span className={`absolute -translate-x-1/2 ${riel.horizontal ? "left-0 top-1/2 -translate-y-full mt-px" : "left-1/2 top-0 -translate-y-1/2"}`}>
               <Camioncito chico={!riel.horizontal} />
