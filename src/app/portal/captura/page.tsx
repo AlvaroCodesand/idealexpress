@@ -17,6 +17,7 @@ import {
   RotateCcw,
   LogOut,
   Calculator,
+  X,
 } from "lucide-react";
 
 function subscribeToStorage(callback: () => void) {
@@ -166,7 +167,7 @@ function CapturaEnvioContent() {
   };
 
   // 3. Quién Recibe (Destinatario en México) con opción de destinatarios previos
-  const [recipient, setRecipient] = useState({
+  const destinatarioVacio = {
     fullName: "",
     phone: "",
     phone2: "",
@@ -177,7 +178,9 @@ function CapturaEnvioContent() {
     state: "",
     zip: "",
     references: "",
-  });
+  };
+  const [recipient, setRecipient] = useState(destinatarioVacio);
+  const nombreDestinatarioRef = React.useRef<HTMLInputElement>(null);
 
   // 4. Paquete (Llenado a Mano)
   const [serviceType, setServiceType] = useState<"Regular" | "Plus" | "Express">("Regular");
@@ -286,10 +289,14 @@ function CapturaEnvioContent() {
     setSearchResults([]);
     setNameSuggestions([]);
     setShowNameDropdown(false);
+    // El destinatario no se llena solo: el agente elige uno de la lista o lo escribe,
+    // para que una caja no salga al familiar equivocado sin que nadie lo note.
+    setRecipient(destinatarioVacio);
+  };
 
-    if (client.recipients.length > 0) {
-      handleSelectRecipient(client.recipients[0]);
-    }
+  const handleBorrarDestinatario = () => {
+    setRecipient(destinatarioVacio);
+    nombreDestinatarioRef.current?.focus();
   };
 
   const handleSelectRecipient = (rec: Recipient) => {
@@ -322,18 +329,7 @@ function CapturaEnvioContent() {
       state: activeAgent.state || "WI",
       zip: activeAgent.zip || "53204",
     });
-    setRecipient({
-      fullName: "",
-      phone: "",
-      phone2: "",
-      deliveryType: "Domicilio",
-      street: "",
-      colonia: "",
-      city: "",
-      state: "",
-      zip: "",
-      references: "",
-    });
+    setRecipient(destinatarioVacio);
     setDimX("18");
     setDimY("18");
     setDimZ("18");
@@ -793,6 +789,18 @@ function CapturaEnvioContent() {
               </p>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+            {/* Borrar lo que se llenó del destinatario, por si se eligió o escribió mal */}
+            {(recipient.fullName || recipient.phone || recipient.phone2 || recipient.street || recipient.colonia || recipient.city || recipient.state || recipient.zip || recipient.references) && (
+              <button
+                type="button"
+                onClick={handleBorrarDestinatario}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs font-bold text-slate-600 hover:border-rose-300 hover:text-rose-700 transition"
+              >
+                <X size={14} />
+                <span>Borrar destinatario</span>
+              </button>
+            )}
             {/* Recibe En: Domicilio / Oficina Estafeta */}
             <div className="inline-flex items-center gap-3 bg-[#FAF8F5] p-1.5 rounded-xl border border-[#E8E1D5] text-xs font-bold">
               <span className="text-slate-500 text-[11px] uppercase pl-1">Recibe En:</span>
@@ -819,6 +827,7 @@ function CapturaEnvioContent() {
                 />
                 <span>Oficina de Estafeta</span>
               </label>
+            </div>
             </div>
           </div>
 
@@ -865,6 +874,7 @@ function CapturaEnvioContent() {
               <input
                 type="text"
                 required
+                ref={nombreDestinatarioRef}
                 value={recipient.fullName}
                 onChange={(e) => setRecipient({ ...recipient, fullName: e.target.value })}
                 placeholder="Nombre completo de quien recibe"
