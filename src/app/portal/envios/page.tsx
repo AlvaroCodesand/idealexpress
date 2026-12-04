@@ -14,7 +14,6 @@ import {
   Package,
   Store,
   ExternalLink,
-  MessageCircle,
 } from "lucide-react";
 
 export default function ManifiestoEnviosPage() {
@@ -238,19 +237,6 @@ export default function ManifiestoEnviosPage() {
 
                   {!s.historico && (
                   <div className="flex flex-wrap items-center gap-2">
-                    {/* Botón WhatsApp al cliente */}
-                    <a
-                      href={`https://wa.me/?text=${encodeURIComponent(
-                        `Hola ${s.sender.fullName}, tu caja con número ${boxCode} (Folio ${s.folio}) ha sido registrada en Ideal Express con destino a ${s.recipient.city}, ${s.recipient.state}. Puedes consultar el estatus aquí: https://idealexpress.codesand.online/portal/impresion/${s.id}`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg text-xs transition border border-emerald-200"
-                    >
-                      <MessageCircle size={14} />
-                      <span>Notificar por WhatsApp</span>
-                    </a>
-
                     {/* Botón Reimprimir Hoja 1 y 2 */}
                     <Link
                       href={`/portal/impresion/${s.id}`}
