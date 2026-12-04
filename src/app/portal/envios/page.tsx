@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { Shipment } from "@/types";
 import { apiFetch } from "@/lib/apiClient";
@@ -21,12 +21,6 @@ export default function ManifiestoEnviosPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
-  // Descarga: vacío = todo lo de la tienda; con fechas, solo esos días. Tope: hoy.
-  const [desde, setDesde] = useState("");
-  const [hasta, setHasta] = useState("");
-  const [descargando, setDescargando] = useState(false);
-  const [avisoDescarga, setAvisoDescarga] = useState<string | null>(null);
-  const hoy = hoyEnTiendas();
 
   // Cada tienda ve solo sus envíos: la tienda la pone el servidor según la sesión.
   const loadShipments = async (q = "") => {
@@ -51,105 +45,6 @@ export default function ManifiestoEnviosPage() {
     }, 200);
     return () => clearTimeout(timer);
   }, [searchQuery]);
-
-  // Descarga a Excel / CSV (UTF-8 con BOM): la arma el servidor con TODOS los envíos de la
-  // tienda en el rango, no solo los que se ven en pantalla.
-  const handleExportCSV = async () => {
-    const r = validarRango(desde, hasta, hoy);
-    if (!r.ok) {
-      setAvisoDescarga(r.error);
-      return;
-    }
-    setAvisoDescarga(null);
-    setDescargando(true);
-    let envios: Shipment[];
-    try {
-      const params = new URLSearchParams({ descarga: "1", desde, hasta });
-      const res = await apiFetch(`/api/envios?${params}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setAvisoDescarga(json.error || "No se pudo descargar. Intenta de nuevo.");
-        return;
-      }
-      envios = json.data;
-    } catch {
-      setAvisoDescarga("Sin conexión con el servidor. Intenta de nuevo.");
-      return;
-    } finally {
-      setDescargando(false);
-    }
-    if (envios.length === 0) {
-      setAvisoDescarga("No hay envíos en esas fechas.");
-      return;
-    }
-
-    const headers = [
-      "Número de Caja",
-      "Folio",
-      "Fecha",
-      "Tienda / Agente",
-      "Remitente",
-      "Tel Remitente",
-      "Destinatario",
-      "Tel Destinatario 1",
-      "Tel Destinatario 2",
-      "Dirección México",
-      "Colonia",
-      "Ciudad",
-      "Estado",
-      "C.P.",
-      "Tipo Entrega",
-      "Peso (lbs)",
-      "Medidas",
-      "Contenido",
-      "Flete (USD)",
-      "Caja (USD)",
-      "Aseguranza (USD)",
-      "Total (USD)",
-      "Estatus",
-      "Origen",
-    ];
-
-    const rows = envios.map((s) => [
-      s.packageDetails?.boxNumber || s.folio,
-      s.folio,
-      s.packageDetails?.date || new Date(s.createdAt).toLocaleDateString("es-MX"),
-      s.agentName,
-      s.sender.fullName,
-      s.sender.phone,
-      s.recipient.fullName,
-      s.recipient.phone,
-      s.recipient.phone2 || "",
-      s.recipient.address,
-      s.recipient.colonia || "",
-      s.recipient.city,
-      s.recipient.state,
-      s.recipient.zip,
-      s.recipient.deliveryType || "Domicilio",
-      s.packageDetails.weightLbs,
-      s.packageDetails.boxSize,
-      s.packageDetails.declaredContent,
-      s.packageDetails.shippingCostUSD,
-      s.packageDetails.boxPriceUSD || 0,
-      s.packageDetails.insuranceCostUSD || 0,
-      s.packageDetails.totalUSD,
-      s.status,
-      s.historico ? "Carga histórica" : "Sistema",
-    ]);
-
-    const csvContent = "\uFEFF" + [csvRow(headers), ...rows.map((r) => csvRow(r))].join("\r\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute(
-      "download",
-      `Manifiesto_Ideal_Express_${desde || hasta ? `${desde || "inicio"}_a_${hasta || hoy}` : `completo_${hoy}`}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -202,45 +97,9 @@ export default function ManifiestoEnviosPage() {
           </div>
         </div>
 
-        {/* Descarga a Excel por fechas */}
-        <div className="flex flex-wrap items-end gap-3 pt-3 border-t border-stone-100">
-          <label className="text-xs font-bold text-slate-700">
-            Desde
-            <input
-              type="date"
-              value={desde}
-              max={hasta || hoy}
-              onChange={(e) => setDesde(e.target.value)}
-              className="block mt-1 px-3 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
-            />
-          </label>
-          <label className="text-xs font-bold text-slate-700">
-            Hasta
-            <input
-              type="date"
-              value={hasta}
-              min={desde || undefined}
-              max={hoy}
-              onChange={(e) => setHasta(e.target.value)}
-              className="block mt-1 px-3 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            disabled={descargando}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#EBF3DC] hover:bg-[#d8e8c0] text-[#3E5C10] font-bold rounded-xl text-xs uppercase tracking-wider transition border border-[#7BA029]/40 cursor-pointer shadow-xs active:scale-95 disabled:opacity-60"
-          >
-            <FileSpreadsheet size={16} />
-            <span>{descargando ? "Descargando…" : "Descargar Excel"}</span>
-          </button>
-          <span className="text-[11px] text-slate-500">Sin fechas baja todos los envíos de tu tienda.</span>
-          {avisoDescarga && (
-            <p role="alert" className="basis-full text-xs font-bold text-rose-700">
-              {avisoDescarga}
-            </p>
-          )}
-        </div>
+        <Suspense fallback={<div className="h-[74px] pt-3 border-t border-stone-100" />}>
+          <DescargaExcel />
+        </Suspense>
 
         {/* Contador y Estatus de Base de Datos */}
         <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-stone-100">
@@ -409,6 +268,156 @@ export default function ManifiestoEnviosPage() {
           })
         )}
       </div>
+    </div>
+  );
+}
+
+/** Descarga a Excel por fechas. Usa la fecha de hoy, así que se arma al abrir la página, no al compilar. */
+function DescargaExcel() {
+  // Descarga: vacío = todo lo de la tienda; con fechas, solo esos días. Tope: hoy.
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
+  const [descargando, setDescargando] = useState(false);
+  const [avisoDescarga, setAvisoDescarga] = useState<string | null>(null);
+  const hoy = hoyEnTiendas();
+
+  // Descarga a Excel / CSV (UTF-8 con BOM): la arma el servidor con TODOS los envíos de la
+  // tienda en el rango, no solo los que se ven en pantalla.
+  const handleExportCSV = async () => {
+    const r = validarRango(desde, hasta, hoy);
+    if (!r.ok) {
+      setAvisoDescarga(r.error);
+      return;
+    }
+    setAvisoDescarga(null);
+    setDescargando(true);
+    let envios: Shipment[];
+    try {
+      const params = new URLSearchParams({ descarga: "1", desde, hasta });
+      const res = await apiFetch(`/api/envios?${params}`);
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setAvisoDescarga(json.error || "No se pudo descargar. Intenta de nuevo.");
+        return;
+      }
+      envios = json.data;
+    } catch {
+      setAvisoDescarga("Sin conexión con el servidor. Intenta de nuevo.");
+      return;
+    } finally {
+      setDescargando(false);
+    }
+    if (envios.length === 0) {
+      setAvisoDescarga("No hay envíos en esas fechas.");
+      return;
+    }
+
+    const headers = [
+      "Número de Caja",
+      "Folio",
+      "Fecha",
+      "Tienda / Agente",
+      "Remitente",
+      "Tel Remitente",
+      "Destinatario",
+      "Tel Destinatario 1",
+      "Tel Destinatario 2",
+      "Dirección México",
+      "Colonia",
+      "Ciudad",
+      "Estado",
+      "C.P.",
+      "Tipo Entrega",
+      "Peso (lbs)",
+      "Medidas",
+      "Contenido",
+      "Flete (USD)",
+      "Caja (USD)",
+      "Aseguranza (USD)",
+      "Total (USD)",
+      "Estatus",
+      "Origen",
+    ];
+
+    const rows = envios.map((s) => [
+      s.packageDetails?.boxNumber || s.folio,
+      s.folio,
+      s.packageDetails?.date || new Date(s.createdAt).toLocaleDateString("es-MX"),
+      s.agentName,
+      s.sender.fullName,
+      s.sender.phone,
+      s.recipient.fullName,
+      s.recipient.phone,
+      s.recipient.phone2 || "",
+      s.recipient.address,
+      s.recipient.colonia || "",
+      s.recipient.city,
+      s.recipient.state,
+      s.recipient.zip,
+      s.recipient.deliveryType || "Domicilio",
+      s.packageDetails.weightLbs,
+      s.packageDetails.boxSize,
+      s.packageDetails.declaredContent,
+      s.packageDetails.shippingCostUSD,
+      s.packageDetails.boxPriceUSD || 0,
+      s.packageDetails.insuranceCostUSD || 0,
+      s.packageDetails.totalUSD,
+      s.status,
+      s.historico ? "Carga histórica" : "Sistema",
+    ]);
+
+    const csvContent = "\uFEFF" + [csvRow(headers), ...rows.map((r) => csvRow(r))].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute(
+      "download",
+      `Manifiesto_Ideal_Express_${desde || hasta ? `${desde || "inicio"}_a_${hasta || hoy}` : `completo_${hoy}`}.csv`
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  return (
+    <div className="flex flex-wrap items-end gap-3 pt-3 border-t border-stone-100">
+      <label className="text-xs font-bold text-slate-700">
+        Desde
+        <input
+          type="date"
+          value={desde}
+          max={hasta || hoy}
+          onChange={(e) => setDesde(e.target.value)}
+          className="block mt-1 px-3 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
+        />
+      </label>
+      <label className="text-xs font-bold text-slate-700">
+        Hasta
+        <input
+          type="date"
+          value={hasta}
+          min={desde || undefined}
+          max={hoy}
+          onChange={(e) => setHasta(e.target.value)}
+          className="block mt-1 px-3 py-2 border border-stone-300 rounded-xl bg-white font-mono text-xs"
+        />
+      </label>
+      <button
+        type="button"
+        onClick={handleExportCSV}
+        disabled={descargando}
+        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#EBF3DC] hover:bg-[#d8e8c0] text-[#3E5C10] font-bold rounded-xl text-xs uppercase tracking-wider transition border border-[#7BA029]/40 cursor-pointer shadow-xs active:scale-95 disabled:opacity-60"
+      >
+        <FileSpreadsheet size={16} />
+        <span>{descargando ? "Descargando…" : "Descargar Excel"}</span>
+      </button>
+      <span className="text-[11px] text-slate-500">Sin fechas baja todos los envíos de tu tienda.</span>
+      {avisoDescarga && (
+        <p role="alert" className="basis-full text-xs font-bold text-rose-700">
+          {avisoDescarga}
+        </p>
+      )}
     </div>
   );
 }
