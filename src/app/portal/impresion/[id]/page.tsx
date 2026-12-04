@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { Shipment } from "@/types";
 import { TARIFF_CONFIG } from "@/constants/config";
-import { apiFetch } from "@/lib/apiClient";
+import { ACTIVE_AGENT_KEY, apiFetch } from "@/lib/apiClient";
 import { Printer, ArrowLeft } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -15,6 +15,8 @@ function ImpresionEnvioContent() {
   const shipmentId = params?.id as string;
 
   const [shipment, setShipment] = useState<Shipment | null>(null);
+  // El administrador no captura: su botón de regreso lleva al manifiesto.
+  const [volver, setVolver] = useState({ href: "/portal/captura", texto: "Volver a Captura" });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<"not-found" | "network" | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -27,6 +29,13 @@ function ImpresionEnvioContent() {
       try {
         const res = await apiFetch(`/api/envios?id=${encodeURIComponent(shipmentId)}`);
         if (res.status === 401) return; // apiFetch ya mandó al login
+        try {
+          if (alive && JSON.parse(localStorage.getItem(ACTIVE_AGENT_KEY) ?? "null")?.id === "ADMIN") {
+            setVolver({ href: "/portal/envios", texto: "Volver al manifiesto" });
+          }
+        } catch {
+          /* sin almacenamiento */
+        }
         if (res.status === 404) {
           if (alive) setLoadError("not-found");
           return;
@@ -75,10 +84,10 @@ function ImpresionEnvioContent() {
             </button>
           )}
           <button
-            onClick={() => router.push("/portal/captura")}
+            onClick={() => router.push(volver.href)}
             className="px-4 py-2 bg-stone-200 text-slate-800 rounded-xl text-xs font-bold"
           >
-            Volver a Captura
+            {volver.texto}
           </button>
         </div>
       </div>
@@ -103,11 +112,11 @@ function ImpresionEnvioContent() {
         <div className="bg-white p-4 rounded-2xl shadow-lg border border-stone-300 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => router.push("/portal/captura")}
+              onClick={() => router.push(volver.href)}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition"
             >
               <ArrowLeft size={16} />
-              <span>Volver a Captura</span>
+              <span>{volver.texto}</span>
             </button>
             <div>
               <strong className="text-xs sm:text-sm text-slate-900 block font-display">

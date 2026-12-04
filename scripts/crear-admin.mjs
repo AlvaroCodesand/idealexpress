@@ -71,7 +71,8 @@ export function run(opts, log = console.log) {
     const nombre = opts.nombre || existente.nombre;
     const accion = existente ? "cambiar PIN" : "crear";
     if (!opts.apply) {
-      log(`SIMULACRO (no se cambió nada). Se haría: ${accion} el administrador "${nombre}". Para aplicar, agrega --apply.`);
+      const que = existente ? `cambiar el PIN del administrador "${nombre}"` : `crear el administrador "${nombre}"`;
+      log(`SIMULACRO (no se cambió nada). Se haría: ${que}. Para aplicar, agrega --apply.`);
       return { id: ADMIN_ID, nombre, pin: "(simulacro)", accion };
     }
 

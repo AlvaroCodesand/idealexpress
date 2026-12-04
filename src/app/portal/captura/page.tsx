@@ -79,6 +79,15 @@ function CapturaEnvioContent() {
   const [nextFolio, setNextFolio] = useState<string | null>(null);
   const folioToken = React.useRef<string>("");
   useEffect(() => {
+    // El administrador no captura: no aparta número y se va al manifiesto (el servidor igual se lo negaría).
+    try {
+      if (JSON.parse(localStorage.getItem(ACTIVE_AGENT_KEY) ?? "null")?.id === "ADMIN") {
+        router.replace("/portal/envios");
+        return;
+      }
+    } catch {
+      /* sin almacenamiento: sigue y el servidor decide */
+    }
     // randomUUID solo existe con HTTPS o localhost; getRandomValues existe siempre.
     const nuevoToken = () =>
       typeof crypto.randomUUID === "function"
@@ -105,7 +114,7 @@ function CapturaEnvioContent() {
         if (json.success && json.data) setNextFolio(json.data.codigo);
       })
       .catch(() => {});
-  }, []);
+  }, [router]);
   const [date, setDate] = useState<string>(() => {
     const today = new Date();
     return `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;

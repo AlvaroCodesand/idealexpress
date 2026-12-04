@@ -170,7 +170,7 @@ export default function ManifiestoEnviosPage() {
         )}
 
         <Suspense fallback={<div className="h-[74px] pt-3 border-t border-stone-100" />}>
-          <FiltroFechasYDescarga desde={desde} hasta={hasta} setDesde={setDesde} setHasta={setHasta} tienda={tienda} />
+          <FiltroFechasYDescarga desde={desde} hasta={hasta} setDesde={setDesde} setHasta={setHasta} tienda={tienda} nombreTienda={tiendas.find((t) => t.id === tienda)?.storeName} />
         </Suspense>
 
         {/* Contador: envíos (recibos) y cajas que cumplen los filtros */}
@@ -293,6 +293,7 @@ function FiltroFechasYDescarga({
   setDesde,
   setHasta,
   tienda,
+  nombreTienda,
 }: {
   desde: string;
   hasta: string;
@@ -300,6 +301,8 @@ function FiltroFechasYDescarga({
   setHasta: (v: string) => void;
   /** Solo cuenta para el administrador; el servidor ignora este filtro en una tienda. */
   tienda: string;
+  /** Para el nombre del archivo cuando el administrador elige una tienda. */
+  nombreTienda?: string;
 }) {
   const [descargando, setDescargando] = useState(false);
   const [avisoDescarga, setAvisoDescarga] = useState<string | null>(null);
@@ -399,7 +402,7 @@ function FiltroFechasYDescarga({
     link.setAttribute("href", url);
     link.setAttribute(
       "download",
-      `Manifiesto_Ideal_Express_${tienda !== "todos" ? `${tienda}_` : ""}${desde || hasta ? `${desde || "inicio"}_a_${hasta || hoy}` : `completo_${hoy}`}.csv`
+      `Manifiesto_Ideal_Express_${tienda !== "todos" ? `${paraArchivo(nombreTienda ?? tienda)}_` : ""}${desde || hasta ? `${desde || "inicio"}_a_${hasta || hoy}` : `completo_${hoy}`}.csv`
     );
     document.body.appendChild(link);
     link.click();
@@ -475,4 +478,13 @@ function BotonReimprimir({ id }: { id: string }) {
       <span>Reimprimir</span>
     </Link>
   );
+}
+
+/** "BrewCity Airbrush & Prints" → "BrewCity_Airbrush_Prints" (sin acentos ni símbolos, para el nombre del archivo). */
+function paraArchivo(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
 }
