@@ -4,7 +4,7 @@ import React, { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { Shipment } from "@/types";
 import { useRouter } from "next/navigation";
-import { ACTIVE_AGENT_KEY, apiFetch } from "@/lib/apiClient";
+import { ACTIVE_AGENT_KEY, apiFetch, avisarSalida } from "@/lib/apiClient";
 import { csvRow } from "@/lib/csv";
 import { hoyEnTiendas, validarRango } from "@/lib/fechas";
 import {
@@ -79,6 +79,7 @@ export default function ManifiestoEnviosPage() {
   }, [searchQuery, desde, hasta, tienda]);
 
   const salir = async () => {
+    avisarSalida();
     try {
       await fetch("/api/sesion", { method: "DELETE", credentials: "same-origin" });
     } finally {

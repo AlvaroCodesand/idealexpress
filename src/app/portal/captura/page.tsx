@@ -4,7 +4,7 @@ import React, { useState, useEffect, useSyncExternalStore, Suspense } from "reac
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Agent, Client, Recipient } from "@/types";
-import { ACTIVE_AGENT_KEY, apiFetch } from "@/lib/apiClient";
+import { ACTIVE_AGENT_KEY, apiFetch, avisarSalida } from "@/lib/apiClient";
 import { separarTelefonos } from "@/lib/phone";
 import { leerMonto } from "@/lib/money";
 import {
@@ -537,6 +537,7 @@ function CapturaEnvioContent() {
           <button
             type="button"
             onClick={async () => {
+              avisarSalida();
               try {
                 await fetch("/api/sesion", { method: "DELETE", credentials: "same-origin" });
               } finally {

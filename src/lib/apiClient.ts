@@ -1,5 +1,12 @@
 export const ACTIVE_AGENT_KEY = "ideal_active_agent";
 
+// Al pulsar "Salir", una consulta que ya iba en camino puede volver con 401: no es una sesión
+// vencida, así que en esos segundos no se manda al login con el aviso "Tu sesión terminó".
+let saliendoHasta = 0;
+export function avisarSalida(): void {
+  saliendoHasta = Date.now() + 5000;
+}
+
 /**
  * fetch para las rutas protegidas del portal. Si la sesión venció o no existe (401),
  * limpia lo guardado en el navegador y manda al login, que regresa a la misma
@@ -7,7 +14,7 @@ export const ACTIVE_AGENT_KEY = "ideal_active_agent";
  */
 export async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(input, { credentials: "same-origin", ...init });
-  if (res.status === 401 && typeof window !== "undefined") {
+  if (res.status === 401 && typeof window !== "undefined" && Date.now() >= saliendoHasta) {
     try {
       localStorage.removeItem(ACTIVE_AGENT_KEY);
     } catch {
