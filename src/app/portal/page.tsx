@@ -1,11 +1,16 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ACTIVE_AGENT_KEY, safeNextPath } from "@/lib/apiClient";
 import { Agent } from "@/types";
-import { Store, KeyRound, ArrowRight, ShieldCheck } from "lucide-react";
+import { Store, KeyRound, ArrowRight } from "lucide-react";
+
+// El año se calcula en cada visita, no al compilar (Cache Components).
+function AnioActual() {
+  return <>{new Date().getFullYear()}</>;
+}
 
 export default function PortalLoginPage() {
   const router = useRouter();
@@ -141,10 +146,9 @@ export default function PortalLoginPage() {
           </button>
         </form>
 
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-          <ShieldCheck size={14} className="text-emerald-600" />
-          <span>Validación segura y cifrada contra base de datos</span>
-        </div>
+        <p className="text-center text-[11px] text-slate-400">
+          © <Suspense fallback={null}><AnioActual /></Suspense> Ideal Express
+        </p>
       </div>
     </div>
   );
