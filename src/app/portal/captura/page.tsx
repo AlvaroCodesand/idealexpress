@@ -191,7 +191,7 @@ function CapturaEnvioContent() {
   const [sobrepesoTotal, setSobrepesoTotal] = useState<string>("");
   const [tvSize, setTvSize] = useState<string>("");
   const [tvCost, setTvCost] = useState<string>("");
-  const [declaredContent, setDeclaredContent] = useState<string>("Ropa, calzado familiar, regalos");
+  const [declaredContent, setDeclaredContent] = useState<string>("");
 
   // Aseguranza al 5% (Llenado manual)
   const [hasInsurance, setHasInsurance] = useState<boolean>(false);
@@ -362,6 +362,7 @@ function CapturaEnvioContent() {
     setCostPaleta("");
     setCostDescuento("");
     setTotalManual(null);
+    setDeclaredContent("");
   };
 
   const handleSaveAndPrint = async (e: React.FormEvent) => {
@@ -1158,7 +1159,7 @@ function CapturaEnvioContent() {
                   required
                   value={declaredContent}
                   onChange={(e) => setDeclaredContent(e.target.value)}
-                  placeholder="Escribe lo que contiene la caja (ropa, calzado, cobijas, etc.)..."
+                  placeholder="Ej. ropa, calzado familiar, regalos"
                   className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg"
                 />
               </div>
