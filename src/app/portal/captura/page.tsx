@@ -219,6 +219,10 @@ function CapturaEnvioContent() {
 
   // 6. Aceptación de términos y condiciones (el cliente firma la hoja impresa)
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const termsRef = React.useRef<HTMLInputElement>(null);
+
+  // Aviso junto al botón de guardar (en lugar de las ventanas del navegador)
+  const [avisoGuardar, setAvisoGuardar] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -362,14 +366,21 @@ function CapturaEnvioContent() {
 
   const handleSaveAndPrint = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sender.fullName || !recipient.fullName || !costTotal) {
-      alert("Por favor completa Remitente, Destinatario y Total.");
+    const faltan = [
+      !sender.fullName && "el nombre del remitente",
+      !recipient.fullName && "el nombre del destinatario",
+      !costTotal && "el total",
+    ].filter(Boolean);
+    if (faltan.length > 0) {
+      setAvisoGuardar(`Falta ${faltan.join(", ").replace(/, ([^,]*)$/, " y $1")}.`);
       return;
     }
     if (!termsAccepted) {
-      alert("Marca la aceptación de términos y condiciones antes de guardar.");
+      setAvisoGuardar("Falta marcar que el cliente aceptó los términos y condiciones.");
+      termsRef.current?.focus();
       return;
     }
+    setAvisoGuardar(null);
 
     setIsSubmitting(true);
     try {
@@ -431,11 +442,11 @@ function CapturaEnvioContent() {
         }
         router.push(`/portal/impresion/${json.data.id}`);
       } else {
-        alert(json.error || "Error al registrar el envío. Inténtalo de nuevo.");
+        setAvisoGuardar(json.error || "No se pudo guardar el envío. Inténtalo de nuevo.");
       }
     } catch (err) {
       console.error(err);
-      alert("Ocurrió un error al contactar al servidor.");
+      setAvisoGuardar("No hubo conexión con el servidor. Revisa el internet e inténtalo de nuevo.");
     } finally {
       setIsSubmitting(false);
     }
@@ -1280,11 +1291,19 @@ function CapturaEnvioContent() {
         </div>
 
         {/* ACEPTACIÓN DE TÉRMINOS Y CONDICIONES (el cliente firma la hoja impresa) */}
-        <label className="flex items-start gap-3 bg-white border border-stone-300 rounded-xl p-4 cursor-pointer">
+        <label
+          className={`flex items-start gap-3 bg-white border rounded-xl p-4 cursor-pointer ${
+            avisoGuardar && !termsAccepted ? "border-rose-400 ring-2 ring-rose-200" : "border-stone-300"
+          }`}
+        >
           <input
+            ref={termsRef}
             type="checkbox"
             checked={termsAccepted}
-            onChange={(e) => setTermsAccepted(e.target.checked)}
+            onChange={(e) => {
+              setTermsAccepted(e.target.checked);
+              if (e.target.checked) setAvisoGuardar(null);
+            }}
             className="mt-0.5 w-5 h-5 shrink-0"
           />
           <span className="text-xs sm:text-sm text-slate-700 leading-snug">
@@ -1295,6 +1314,11 @@ function CapturaEnvioContent() {
 
         {/* BOTÓN PARA GUARDAR E IMPRIMIR */}
         <div className="flex flex-col sm:flex-row items-center justify-end gap-4 pt-2">
+          {avisoGuardar && (
+            <p role="alert" className="text-sm font-medium text-rose-700 sm:mr-auto">
+              {avisoGuardar}
+            </p>
+          )}
           <button
             type="submit"
             disabled={isSubmitting}
