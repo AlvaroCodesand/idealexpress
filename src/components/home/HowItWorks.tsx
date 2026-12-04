@@ -14,7 +14,7 @@ export const HowItWorks: React.FC = () => {
             De tu tienda en Wisconsin a la puerta de tu gente
           </h2>
           <p className="text-base sm:text-lg text-slate-700 leading-relaxed text-pretty">
-            Así viaja tu caja, en cuatro pasos.
+            Así viaja tu caja.
           </p>
         </div>
 
