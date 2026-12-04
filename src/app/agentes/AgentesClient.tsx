@@ -94,7 +94,7 @@ export default function AgentesClient({ initialAgents }: AgentesClientProps) {
           Encuentra tu tienda más cercana
         </h1>
         <p className="text-base sm:text-lg text-slate-700 leading-relaxed text-pretty">
-          Lleva tu caja a cualquiera de nuestras {allAgents.length} tiendas en Wisconsin.
+          Lleva tu caja a cualquiera de nuestras {allAgents.length} tiendas.
         </p>
       </header>
 
