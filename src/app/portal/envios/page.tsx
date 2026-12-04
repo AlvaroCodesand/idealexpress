@@ -410,9 +410,8 @@ function DescargaExcel() {
         className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#EBF3DC] hover:bg-[#d8e8c0] text-[#3E5C10] font-bold rounded-xl text-xs uppercase tracking-wider transition border border-[#7BA029]/40 cursor-pointer shadow-xs active:scale-95 disabled:opacity-60"
       >
         <FileSpreadsheet size={16} />
-        <span>{descargando ? "Descargando…" : "Descargar Excel"}</span>
+        <span>{descargando ? "Descargando…" : desde || hasta ? "Descargar fechas elegidas" : "Descargar todo"}</span>
       </button>
-      <span className="text-[11px] text-slate-500">Sin fechas baja todos los envíos de tu tienda.</span>
       {avisoDescarga && (
         <p role="alert" className="basis-full text-xs font-bold text-rose-700">
           {avisoDescarga}
