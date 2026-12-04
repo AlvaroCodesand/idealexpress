@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ACTIVE_AGENT_KEY, safeNextPath } from "@/lib/apiClient";
 import { Agent } from "@/types";
-import { Store, KeyRound, ArrowRight, ShieldCheck, Info } from "lucide-react";
+import { Store, KeyRound, ArrowRight, ShieldCheck } from "lucide-react";
 
 export default function PortalLoginPage() {
   const router = useRouter();
@@ -56,11 +56,6 @@ export default function PortalLoginPage() {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleSelectQuickAgent = (agent: Agent) => {
-    setSelectedAgentId(agent.id);
-    setError("");
   };
 
   return (
@@ -145,34 +140,6 @@ export default function PortalLoginPage() {
             <ArrowRight size={16} />
           </button>
         </form>
-
-        {/* Selección rápida de sucursal */}
-        <div className="pt-4 border-t border-stone-100 bg-stone-50 p-4 rounded-xl text-xs space-y-2">
-          <div className="flex items-center gap-1.5 text-slate-800 font-bold">
-            <Info size={14} className="text-orange-600" />
-            <span>Selección rápida de tienda:</span>
-          </div>
-          <p className="text-[11px] text-slate-500">
-            Haz clic en tu sucursal e ingresa tu PIN de acceso.
-          </p>
-          <div className="space-y-1.5 pt-1 max-h-48 overflow-y-auto">
-            {agents.map((agent) => (
-              <button
-                key={agent.id}
-                type="button"
-                onClick={() => handleSelectQuickAgent(agent)}
-                className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] flex justify-between items-center transition ${
-                  selectedAgentId === agent.id
-                    ? "bg-orange-100 text-orange-900 font-bold border border-orange-200"
-                    : "hover:bg-stone-200 text-slate-700"
-                }`}
-              >
-                <span>{agent.storeName}</span>
-                <span className="text-slate-400 font-mono text-[10px]">{agent.city || agent.id}</span>
-              </button>
-            ))}
-          </div>
-        </div>
 
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
           <ShieldCheck size={14} className="text-emerald-600" />
