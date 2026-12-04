@@ -133,7 +133,9 @@ function ImpresionEnvioContent() {
       </div>
 
       {/* CONTENEDOR DE HOJAS IMPRIMIBLES */}
-      <div className="max-w-4xl mx-auto space-y-8 print:space-y-0 print:max-w-none">
+      {/* La hoja tiene el formato de la forma en papel; en celular se desliza dentro de su recuadro
+          en vez de mover toda la página. Al imprimir no cambia nada. */}
+      <div className="max-w-4xl mx-auto space-y-8 overflow-x-auto print:overflow-visible print:space-y-0 print:max-w-none">
         {/* ======================================================== */}
         {/* HOJA 1: FORMA DE ENVÍO OFICIAL (IDÉNTICA AL FORMATO FÍSICO) */}
         {/* ======================================================== */}

@@ -964,8 +964,9 @@ function CapturaEnvioContent() {
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:col-span-4">
-              <div>
+            {/* En celular la ciudad va sola en su renglón; no cabía junto a Estado y C.P. */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:col-span-4">
+              <div className="col-span-2 sm:col-span-1">
                 <label className="block text-xs font-bold text-slate-700 mb-1">Ciudad/Municipio:</label>
                 <input
                   type="text"
@@ -1133,7 +1134,7 @@ function CapturaEnvioContent() {
 
               {/* Aseguranza al 5% */}
               <div className="border-t border-stone-200 pt-3 space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="flex items-center gap-2 cursor-pointer font-mono font-bold text-xs">
                     <input
                       type="checkbox"
@@ -1144,7 +1145,7 @@ function CapturaEnvioContent() {
                     <span>Aseguranza:*</span>
                   </label>
 
-                  <div className="flex items-center gap-1 font-mono text-xs">
+                  <div className="flex items-center gap-1 font-mono text-xs whitespace-nowrap">
                     <span>Valor: $</span>
                     <input
                       type="text"
