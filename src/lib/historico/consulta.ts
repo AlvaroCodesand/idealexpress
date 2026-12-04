@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import type { Shipment } from "@/types";
-import { listShipments } from "../db/envios";
+import { listShipments, type OpcionesLista } from "../db/envios";
 import { escapeLike } from "../text";
 
 interface HistoricoRow {
@@ -94,7 +94,8 @@ function rowToShipment(r: HistoricoRow): Shipment {
 export function listHistorico(
   db: Database.Database,
   query?: string,
-  sucursalId?: string
+  sucursalId?: string,
+  { rango = {}, limite = 100 }: OpcionesLista = {}
 ): Shipment[] {
   let sql = `SELECT h.*, s.nombre AS sucursal_nombre
                FROM envios_historicos h LEFT JOIN sucursales s ON s.id = h.sucursal_id
@@ -119,7 +120,18 @@ export function listHistorico(
     params.push(like, like, like, like, like);
   }
 
-  sql += " ORDER BY h.fecha_dejo DESC, h.id DESC LIMIT 100";
+  // fecha_dejo ("Cliente dejó caja") ya es "AAAA-MM-DD". Con rango, los que no la traen no entran.
+  if (rango.desde) {
+    sql += " AND h.fecha_dejo >= ?";
+    params.push(rango.desde);
+  }
+  if (rango.hasta) {
+    sql += " AND h.fecha_dejo <= ?";
+    params.push(rango.hasta);
+  }
+
+  sql += " ORDER BY h.fecha_dejo DESC, h.id DESC";
+  if (limite !== null) sql += ` LIMIT ${Math.max(1, Math.floor(limite))}`;
   return (db.prepare(sql).all(...params) as HistoricoRow[]).map(rowToShipment);
 }
 
@@ -127,9 +139,11 @@ export function listHistorico(
 export function listManifiesto(
   db: Database.Database,
   query?: string,
-  sucursalId?: string
+  sucursalId?: string,
+  opciones: OpcionesLista = {}
 ): Shipment[] {
-  return [...listShipments(db, query, sucursalId), ...listHistorico(db, query, sucursalId)]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 100);
+  const limite = opciones.limite === undefined ? 100 : opciones.limite;
+  const todos = [...listShipments(db, query, sucursalId, opciones), ...listHistorico(db, query, sucursalId, opciones)]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return limite === null ? todos : todos.slice(0, limite);
 }

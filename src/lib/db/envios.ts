@@ -1,3 +1,4 @@
+import { diaSiguiente, inicioDelDiaUtc, type RangoFechas } from "../fechas";
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { Shipment, ShipmentBox } from "@/types";
@@ -322,10 +323,18 @@ function tomarFolio(db: Database.Database, sucursalId: string, token?: string): 
   return avanzarContador(db, sucursalId);
 }
 
+export type OpcionesLista = {
+  /** Días de Wisconsin "AAAA-MM-DD"; vacío = sin límite de ese lado. */
+  rango?: RangoFechas;
+  /** Máximo de resultados; null = todos (la descarga). Por omisión, 100. */
+  limite?: number | null;
+};
+
 export function listShipments(
   db: Database.Database,
   query?: string,
-  sucursalId?: string
+  sucursalId?: string,
+  { rango = {}, limite = 100 }: OpcionesLista = {}
 ): Shipment[] {
   let sql = `SELECT e.documento_json, e.estatus, e.created_at
                FROM envios e JOIN sucursales s ON s.id = e.sucursal_id WHERE 1 = 1`;
@@ -352,6 +361,17 @@ export function listShipments(
     params.push(like, like, like, like, like, like);
   }
 
-  sql += " ORDER BY e.created_at DESC, e.rowid DESC LIMIT 100";
+  // created_at está en UTC: el día se cuenta de medianoche a medianoche en Wisconsin.
+  if (rango.desde) {
+    sql += " AND e.created_at >= ?";
+    params.push(inicioDelDiaUtc(rango.desde));
+  }
+  if (rango.hasta) {
+    sql += " AND e.created_at < ?";
+    params.push(inicioDelDiaUtc(diaSiguiente(rango.hasta)));
+  }
+
+  sql += " ORDER BY e.created_at DESC, e.rowid DESC";
+  if (limite !== null) sql += ` LIMIT ${Math.max(1, Math.floor(limite))}`;
   return (db.prepare(sql).all(...params) as EnvioRow[]).map(rowToShipment);
 }

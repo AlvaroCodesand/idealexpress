@@ -299,6 +299,44 @@ describe("cada tienda ve solo sus envíos", () => {
   });
 });
 
+describe("descarga del manifiesto por fechas", () => {
+  it("sin fechas baja todo lo de la tienda (sin tope de 100); con fechas, solo esos días; valida el rango", async () => {
+    const cookie = await sessionCookie("AG-01");
+    const db = globals.idealDb!;
+    const ins = db.prepare(
+      "INSERT INTO envios_historicos (hoja, fila, sucursal_id, numero_caja, fecha_dejo, estatus, fila_json) VALUES ('P', ?, ?, ?, ?, 'Entregado', '{}')"
+    );
+    for (let i = 1; i <= 130; i++) ins.run(i, "AG-01", `CM-${i}`, `2026-0${1 + (i % 3)}-15`); // ene, feb y mar
+    ins.run(500, "AG-01", "CM-500", null); // sin fecha
+    ins.run(501, "AG-02", "R-501", "2026-01-15"); // otra tienda
+    const propio = (await json(await routes.envios.POST(req("POST", "/api/envios", { cookie, body: validBody() })))).data;
+
+    const bajar = async (qs: string) => routes.envios.GET(req("GET", `/api/envios?descarga=1${qs}`, { cookie }));
+    const todo = await json(await bajar(""));
+    expect(todo.total).toBe(132); // 130 + sin fecha + el de hoy; nada de AG-02
+    expect((await json(await routes.envios.GET(req("GET", "/api/envios", { cookie })))).data).toHaveLength(100);
+
+    const enero = await json(await bajar("&desde=2026-01-01&hasta=2026-01-31"));
+    expect(enero.total).toBe(43);
+    expect(enero.data.every((s: { agentId: string }) => s.agentId === "AG-01")).toBe(true);
+    const { hoyEnTiendas } = await import("@/lib/fechas");
+    const hoy = await json(await bajar(`&desde=${hoyEnTiendas()}`));
+    expect(hoy.data.map((s: { id: string }) => s.id)).toEqual([propio.id]);
+
+    for (const [qs, msg] of [
+      ["&desde=2999-01-01", /después de hoy/],
+      ["&hasta=2999-01-01", /después de hoy/],
+      ["&desde=2026-03-01&hasta=2026-01-01", /Desde.*Hasta/],
+      ["&desde=2026-02-30", /no es válida/],
+      ["&desde=basura", /no es válida/],
+    ] as const) {
+      const res = await bajar(qs);
+      expect(res.status).toBe(400);
+      expect((await json(res)).error).toMatch(msg);
+    }
+  });
+});
+
 describe("cajas y escaneo del QR", () => {
   async function crearEnvio(cookie: string, cajas: number) {
     const res = await routes.envios.POST(

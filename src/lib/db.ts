@@ -8,7 +8,7 @@ import type { ShipmentInput } from "./validation";
 import { authenticateAgent, verifyAgentCredentials as verifyCredentials, type AuthResult } from "./db/agentes";
 import { getCajaDetalle, type CajaDetalle } from "./db/cajas";
 import { getDb } from "./db/connection";
-import { createShipment, getShipment, reservarFolio } from "./db/envios";
+import { createShipment, getShipment, reservarFolio, type OpcionesLista } from "./db/envios";
 import { listManifiesto } from "./historico/consulta";
 import { searchClients } from "./db/remitentes";
 import { getSucursal, listSucursales } from "./db/sucursales";
@@ -50,8 +50,8 @@ export function reserveFolioInDb(sucursalId: string, token: string) {
   return reservarFolio(getDb(), sucursalId, token);
 }
 
-export function getAllShipmentsFromDb(query?: string, agentId?: string): Shipment[] {
-  return listManifiesto(getDb(), query, agentId);
+export function getAllShipmentsFromDb(query?: string, agentId?: string, opciones?: OpcionesLista): Shipment[] {
+  return listManifiesto(getDb(), query, agentId, opciones);
 }
 
 export function getTarifasCajaFromDb(): TarifaCaja[] {

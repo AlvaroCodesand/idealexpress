@@ -7,6 +7,7 @@ import {
 } from "@/lib/db";
 import { getSession, unauthorized } from "@/lib/auth";
 import { folioTokenSchema, validateShipmentInput } from "@/lib/validation";
+import { validarRango } from "@/lib/fechas";
 
 // GET: Consultar un envío específico o buscar en el manifiesto general
 // Cada tienda ve solo sus envíos (decisión del 2026-12-04): la tienda sale de la sesión
@@ -29,6 +30,14 @@ export async function GET(request: NextRequest) {
         );
       }
       return NextResponse.json({ success: true, data: shipment });
+    }
+
+    // Descarga (?descarga=1): todos los envíos de la tienda, sin tope; con desde/hasta, solo esos días.
+    if (searchParams.get("descarga") === "1") {
+      const r = validarRango(searchParams.get("desde"), searchParams.get("hasta"));
+      if (!r.ok) return NextResponse.json({ success: false, error: r.error }, { status: 400 });
+      const todos = getAllShipmentsFromDb(undefined, session.sucursalId, { rango: r.rango, limite: null });
+      return NextResponse.json({ success: true, total: todos.length, data: todos });
     }
 
     // Listar y filtrar envíos
